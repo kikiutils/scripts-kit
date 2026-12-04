@@ -1,0 +1,11 @@
+id: library-no-shell-state
+language: bash
+severity: error
+message: Libraries must not change shell options, set traps, or define or run main
+files: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+rule:
+  any:
+    - kind: command
+      has: {field: name, regex: '^(set|shopt|trap|main)$'}
+    - kind: function_definition
+      has: {field: name, regex: ^main$}

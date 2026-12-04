@@ -1,0 +1,14 @@
+id: tar-extract-no-same-owner
+language: bash
+severity: error
+message: tar extraction must use --no-same-owner and --no-same-permissions
+rule:
+  kind: command
+  has: {field: name, regex: ^tar$}
+  any:
+    - has: {nthChild: 2, regex: '^-?[A-Za-z]*x[A-Za-z]*$'}
+    - has: {regex: '^(--extract|--get)$'}
+  not:
+    all:
+      - has: {regex: ^--no-same-owner$}
+      - has: {regex: ^--no-same-permissions$}

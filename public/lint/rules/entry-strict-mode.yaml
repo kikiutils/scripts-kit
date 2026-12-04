@@ -1,0 +1,12 @@
+id: entry-strict-mode
+language: bash
+severity: error
+message: Entry scripts must enable 'set -euo pipefail' and 'shopt -s inherit_errexit'
+ignores: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+rule:
+  kind: program
+  has: {kind: comment, nthChild: 1, regex: '^#!.*\bbash\b'}
+  not:
+    all:
+      - has: {pattern: set -euo pipefail}
+      - has: {pattern: shopt -s inherit_errexit}

@@ -1,0 +1,7 @@
+id: no-wget
+language: bash
+severity: error
+message: Use curl with the required safety flags instead of wget
+rule:
+  kind: command
+  has: {field: name, regex: ^wget2?$}

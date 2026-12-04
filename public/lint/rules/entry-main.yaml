@@ -1,0 +1,12 @@
+id: entry-main
+language: bash
+severity: error
+message: Entry scripts must define main and end with 'main "$@"'
+ignores: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+rule:
+  kind: program
+  has: {kind: comment, nthChild: 1, regex: '^#!.*\bbash\b'}
+  not:
+    all:
+      - has: {kind: function_definition, has: {field: name, regex: ^main$}}
+      - has: {pattern: main "$@", nthChild: {position: 1, reverse: true}}

@@ -2,7 +2,8 @@
   "private": true,
   "scripts": {
     "lint": "eslint --max-warnings 0",
-    "lint:fix": "eslint --fix --max-warnings 0"
+    "lint:fix": "eslint --fix --max-warnings 0",
+    "lint:sh": "public/lint/check.sh"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

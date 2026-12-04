@@ -1,0 +1,29 @@
+id: no-gnu-only-options
+language: bash
+severity: error
+message: GNU-only option in code that may run on macOS; branch on the OS or use a portable form
+files:
+  - '**/libs/*.sh'
+  - '**/libs/public/*.sh'
+  - 'public/*.sh'
+  - '**/macos/**'
+  - '**/*darwin*'
+  - '**/*macos*'
+rule:
+  kind: command
+  any:
+    - all:
+        - has: {field: name, regex: ^sed$}
+        - has: {regex: '^(-[A-Za-z]*i|--in-place)'}
+    - all:
+        - has: {field: name, regex: ^stat$}
+        - has: {regex: '^(-c|--format|--printf)'}
+    - all:
+        - has: {field: name, regex: ^date$}
+        - has: {regex: '^(-d|--date)'}
+    - all:
+        - has: {field: name, regex: ^grep$}
+        - has: {regex: '^(-[A-Za-z]*P|--perl-regexp)'}
+    - all:
+        - has: {field: name, regex: ^readlink$}
+        - has: {regex: '^-[A-Za-z]*[fem]'}

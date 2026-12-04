@@ -1,0 +1,10 @@
+id: no-fixed-tmp-path
+language: bash
+severity: error
+message: Do not use fixed temporary paths; use mktemp
+rule:
+  any:
+    - kind: word
+    - kind: string
+    - kind: raw_string
+  regex: "^['\"]?/(var/)?tmp(/|['\"]?$)"

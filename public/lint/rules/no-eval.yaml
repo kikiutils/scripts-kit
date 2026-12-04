@@ -1,0 +1,7 @@
+id: no-eval
+language: bash
+severity: error
+message: Do not use eval; build commands with arrays
+rule:
+  kind: command
+  has: {field: name, regex: ^eval$}

@@ -1,0 +1,12 @@
+id: no-world-writable
+language: bash
+severity: error
+message: Do not make files world-writable
+rule:
+  kind: command
+  all:
+    - has: {field: name, regex: ^(chmod|install|mkdir)$}
+    - any:
+        - has: {regex: '^[0-7]?[0-7]{2}[2367]$'}
+        - has: {regex: '^-m[0-7]?[0-7]{2}[2367]$'}
+        - has: {regex: '(^|,)([ugoa]*[oa][ugoa]*)?[+=][rwxXst]*w'}

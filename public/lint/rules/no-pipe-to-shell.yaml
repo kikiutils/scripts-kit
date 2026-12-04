@@ -1,0 +1,14 @@
+id: no-pipe-to-shell
+language: bash
+severity: error
+message: Do not execute downloaded content directly; download to a mktemp directory and verify first
+rule:
+  any:
+    - kind: pipeline
+      all:
+        - has: {kind: command, has: {field: name, regex: '^(curl|wget)$'}}
+        - has: {kind: command, has: {field: name, regex: '^(ba|da|z)?sh$'}}
+    - kind: command
+      all:
+        - has: {field: name, regex: '^(ba|da|z)?sh$|^source$|^\.$'}
+        - has: {stopBy: end, kind: command, has: {field: name, regex: '^(curl|wget)$'}}

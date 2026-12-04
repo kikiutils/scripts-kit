@@ -1,0 +1,20 @@
+id: no-insecure-transport
+language: bash
+severity: error
+message: Do not disable TLS, signature or repository verification
+rule:
+  any:
+    - kind: command
+      has:
+        regex: '^(--insecure|--no-check-certificate|--allow-unauthenticated|--allow-insecure-repositories|--allow-releaseinfo-change|--nogpgcheck|--no-gpg-checks|--skip-verify|--trusted-host)$|sslVerify=(false|0)|StrictHostKeyChecking=(no|off)|UserKnownHostsFile=/dev/null|^-o\s*Acquire::.*(AllowInsecure|Check-Valid-Until)'
+    - kind: command
+      all:
+        - has: {field: name, regex: ^curl$}
+        - has: {regex: '^-[A-Za-z]*k[A-Za-z]*$'}
+    - kind: variable_assignment
+      regex: '^(GIT_SSL_NO_VERIFY=|NODE_TLS_REJECT_UNAUTHORIZED=.?0|PYTHONHTTPSVERIFY=.?0|CURL_CA_BUNDLE=.?.?$)'
+    - any:
+        - kind: word
+        - kind: string
+        - kind: raw_string
+      regex: '\[trusted=yes\]'

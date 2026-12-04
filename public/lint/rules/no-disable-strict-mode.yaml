@@ -1,0 +1,18 @@
+id: no-disable-strict-mode
+language: bash
+severity: error
+message: Do not disable errexit, nounset, pipefail or inherit_errexit; capture failures with 'if !' or '|| status=$?'
+rule:
+  kind: command
+  any:
+    - all:
+        - has: {field: name, regex: ^set$}
+        - any:
+            - has: {regex: '^\+[A-Za-z]*[eu]'}
+            - all:
+                - has: {regex: ^\+o$}
+                - has: {regex: ^(errexit|nounset|pipefail)$}
+    - all:
+        - has: {field: name, regex: ^shopt$}
+        - has: {regex: ^-u$}
+        - has: {regex: ^inherit_errexit$}
