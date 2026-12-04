@@ -1,0 +1,13 @@
+id: ignored-error-requires-reason
+valid:
+  - cmd || status=$?
+  - cmd || return
+  - cmd && true
+  - 'while true; do :; done'
+  - ': "${X:=1}"'
+invalid:
+  - cmd || true
+  - 'cmd || :'
+  - rm -f -- "${f}" 2>/dev/null || true
+  - a && b || true
+  - x="$(cmd || true)"
