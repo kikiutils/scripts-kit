@@ -1,0 +1,16 @@
+id: no-global-ifs
+valid:
+  - IFS=, read -ra parts <<<"${csv}"
+  - |
+    while IFS= read -r -d '' f; do
+        :
+    done <"${list}"
+  - local IFS=,
+invalid:
+  - IFS=,
+  - IFS=$'\n'
+  - |
+    f() {
+        IFS=:
+    }
+  - export IFS=' '

@@ -1,0 +1,13 @@
+id: no-global-ifs
+language: bash
+severity: error
+message: Changing IFS globally alters word splitting everywhere after it; scope it to one command (IFS=, read -ra parts) or a function (local IFS=,)
+rule:
+  kind: variable_assignment
+  has: {field: name, regex: ^IFS$}
+  not:
+    any:
+      # `IFS=x cmd` only applies to that command.
+      - inside: {kind: command}
+      # `local IFS=x` is scoped to the function.
+      - inside: {kind: declaration_command, regex: ^local\b}
