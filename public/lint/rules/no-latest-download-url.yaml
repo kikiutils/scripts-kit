@@ -1,0 +1,12 @@
+id: no-latest-download-url
+language: bash
+severity: error
+message: Resolve and pin a concrete release version before downloading, then verify its checksum
+rule:
+  any:
+    - kind: word
+    - kind: string
+    - kind: raw_string
+    - kind: concatenation
+  regex: /releases/latest/download/
+  not: {inside: {any: [{kind: string}, {kind: concatenation}]}}
