@@ -6,5 +6,7 @@ rule:
   kind: command
   has: {field: name, regex: ^set$}
   any:
-    - has: {regex: '^-[A-Za-wyz]*x'}
+    - has: {regex: '^-[A-Za-z]*x'}
     - has: {regex: ^xtrace$}
+  # `set -- -x` sets positional parameters.
+  not: {has: {nthChild: 2, regex: ^--$}}
