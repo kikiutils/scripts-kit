@@ -1,0 +1,42 @@
+id: entry-main
+valid:
+  - |
+    #!/usr/bin/env bash
+    main() {
+        :
+    }
+
+    main "$@"
+  - |
+    #!/usr/bin/env bash
+    main() (
+        :
+    )
+
+    main "$@"
+  - |
+    #!/bin/sh
+    echo posix
+invalid:
+  - |
+    #!/usr/bin/env bash
+    echo hi
+  - |
+    #!/usr/bin/env bash
+    main() { :; }
+  - |
+    #!/usr/bin/env bash
+    main() { :; }
+
+    main "$@"
+    echo trailing
+  - |
+    #!/usr/bin/env bash
+    main() { :; }
+
+    main
+  - |
+    #!/usr/bin/env bash
+    start() { :; }
+
+    main "$@"

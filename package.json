@@ -3,7 +3,8 @@
   "scripts": {
     "lint": "eslint --max-warnings 0",
     "lint:fix": "eslint --fix --max-warnings 0",
-    "lint:sh": "public/lint/check.sh"
+    "lint:sh": "public/lint/check.sh",
+    "test:rules": "ast-grep test --skip-snapshot-tests"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

@@ -1,0 +1,17 @@
+id: curl-require-safe-flags
+valid:
+  - curl -fsSL --proto '=https' --tlsv1.2 "${u}" -o a
+  - curl --fail --proto='=https' --tlsv1.3 "${u}"
+  - curl -sSfL --proto "=https" --tlsv1.2 "${u}"
+  - curl --fail-with-body --proto '=https' --tlsv1.2 "${u}"
+  # Flags assembled in an array cannot be verified statically.
+  - curl "${curl_args[@]}" "${u}"
+invalid:
+  - curl "${u}"
+  - curl -sSL --proto '=https' --tlsv1.2 "${u}"
+  - curl -fsSL --tlsv1.2 "${u}"
+  - curl -fsSL --proto '=http,https' --tlsv1.2 "${u}"
+  - curl -fsSL --proto '=https' "${u}"
+  - curl -fsSL --proto '=https' --tlsv1.1 "${u}"
+  - curl -fsSL --proto '=https' --tlsv1 "${u}"
+  - curl -f --proto --tlsv1.2 "${u}"

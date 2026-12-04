@@ -1,0 +1,14 @@
+id: tar-extract-no-same-owner
+valid:
+  - tar -xzf a.tgz --no-same-owner --no-same-permissions -C d
+  - tar --extract --no-same-owner --no-same-permissions -f a.tar
+  - tar -czf out.tgz xyz
+  - tar -cf out.tar x
+  - tar -tf a.tar
+invalid:
+  - tar -xzf a.tgz
+  - tar xf a.tgz
+  - tar -xf a.tar --no-same-owner
+  - tar -xf a.tar --no-same-permissions
+  - tar --extract -f a.tar
+  - tar -Jxvf a.txz -C d

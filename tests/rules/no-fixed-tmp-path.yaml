@@ -1,0 +1,13 @@
+id: no-fixed-tmp-path
+valid:
+  - tmp="$(mktemp -d)"
+  - 'log_info "Path: /tmp is not literal here: ${tmp}"'
+  - cp a "${tmp}/b"
+  - ls /tmpfs
+invalid:
+  - f=/tmp/foo
+  - f="/tmp/${x}"
+  - f='/tmp/x'
+  - cd /tmp
+  - rm -f /var/tmp/x
+  - cp a /tmp/"${x}"

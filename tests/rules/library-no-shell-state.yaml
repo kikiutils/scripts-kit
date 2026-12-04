@@ -1,0 +1,14 @@
+id: library-no-shell-state
+valid:
+  - |
+    f() {
+        local x
+    }
+  - readonly X=1
+invalid:
+  - set -e
+  - set -o pipefail
+  - shopt -s nullglob
+  - trap 'x' EXIT
+  - main() { :; }
+  - main "$@"

@@ -1,0 +1,19 @@
+id: no-gnu-only-options
+valid:
+  - sed -e 's/a/b/' f
+  - stat -f %z f
+  - date -u +%s
+  - grep -E x f
+  - readlink x
+invalid:
+  - sed -i 's/a/b/' f
+  - sed -Ei 's/a/b/' f
+  - sed --in-place 's/a/b/' f
+  - stat -c %s f
+  - stat --format=%s f
+  - date -d now
+  - date --date=now
+  - grep -P x f
+  - grep -oP x f
+  - readlink -f x
+  - readlink -e x

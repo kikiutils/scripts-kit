@@ -1,0 +1,12 @@
+id: no-xtrace
+valid:
+  - set +x
+  - set -euo pipefail
+  - set -o pipefail
+  - set -- -x
+invalid:
+  - set -x
+  - set -euxo pipefail
+  - set -xe
+  - set -o xtrace
+  - set -o errexit -o xtrace

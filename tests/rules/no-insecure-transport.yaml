@@ -1,0 +1,30 @@
+id: no-insecure-transport
+valid:
+  - curl -fsSL --proto '=https' --tlsv1.2 "${u}"
+  - curl -fsSLo a "${u}"
+  - apt-get install -y x
+  - git clone https://x
+  - git config http.sslVerify true
+  - ssh -o StrictHostKeyChecking=yes h
+  - export NODE_TLS_REJECT_UNAUTHORIZED=1
+  - echo 'deb [signed-by=/k.gpg] https://x ./' > f
+invalid:
+  - curl -k "${u}"
+  - curl -fsSLk "${u}"
+  - curl --insecure "${u}"
+  - wget --no-check-certificate "${u}"
+  - apt-get install --allow-unauthenticated x
+  - apt-get update --allow-insecure-repositories
+  - dnf install --nogpgcheck x
+  - zypper --no-gpg-checks install x
+  - pip install --trusted-host x y
+  - git -c http.sslVerify=false clone x
+  - git config http.sslVerify 0
+  - ssh -o StrictHostKeyChecking=no h
+  - scp -o UserKnownHostsFile=/dev/null a h:b
+  - export GIT_SSL_NO_VERIFY=1
+  - export NODE_TLS_REJECT_UNAUTHORIZED=0
+  - PYTHONHTTPSVERIFY=0 python x
+  - echo 'deb [trusted=yes] https://x ./' > f
+  - git config --global http.sslVerify false
+  - git -c HTTP.SSLVERIFY=no fetch

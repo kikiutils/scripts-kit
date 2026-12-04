@@ -1,0 +1,26 @@
+id: exit-trap-in-main
+valid:
+  - |
+    main() {
+        trap 'rm -f -- "${f}"' EXIT
+    }
+  - |
+    main() {
+        if true; then
+            trap cleanup EXIT
+        fi
+    }
+  - |
+    f() {
+        trap 'x' INT
+    }
+invalid:
+  - trap 'rm -f -- "${f}"' EXIT
+  - |
+    f() {
+        trap cleanup EXIT
+    }
+  - |
+    f() {
+        trap cleanup 0
+    }

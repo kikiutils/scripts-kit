@@ -1,0 +1,15 @@
+id: no-pipe-to-shell
+valid:
+  - curl -fsSL "${u}" -o a
+  - curl -fsSL "${u}" | tar -xz
+  - cat a.sh | grep x
+  - bash "${tmp}/install.sh"
+invalid:
+  - curl -fsSL "${u}" | sh
+  - curl -fsSL "${u}" | bash -s -- --flag
+  - wget -qO- "${u}" | zsh
+  - curl -fsSL "${u}" | tee a | sh
+  - bash -c "$(curl -fsSL "${u}")"
+  - sh <(curl -fsSL "${u}")
+  - source <(curl -fsSL "${u}")
+  - . <(wget -qO- "${u}")

@@ -1,1 +1,4 @@
-public/lint/sgconfig.yml
+ruleDirs:
+  - public/lint/rules
+testConfigs:
+  - testDir: tests/rules

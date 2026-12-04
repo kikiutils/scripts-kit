@@ -1,0 +1,24 @@
+id: no-world-writable
+valid:
+  - chmod 755 f
+  - chmod 0644 f
+  - chmod 700 d
+  - chmod u+w f
+  - chmod g+w f
+  - chmod go-w f
+  - chmod ug+rw f
+  - install -m 0644 a b
+  - mkdir -p -m 700 d
+  - mkdir d
+invalid:
+  - chmod 777 f
+  - chmod 0666 f
+  - chmod 1777 d
+  - chmod 772 f
+  - chmod o+w f
+  - chmod a=rwx f
+  - chmod +w f
+  - chmod u+x,o+w f
+  - chmod -R a+w d
+  - install -m 666 a b
+  - mkdir -m777 d
