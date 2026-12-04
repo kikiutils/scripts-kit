@@ -1,0 +1,5 @@
+id: no-rm-no-preserve-root
+valid:
+  - rm -rf -- "${dir}"
+invalid:
+  - rm -rf --no-preserve-root "${dir}"
