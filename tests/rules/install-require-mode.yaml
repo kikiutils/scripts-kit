@@ -1,0 +1,14 @@
+id: install-require-mode
+valid:
+  - install -m 0644 a b
+  - install -Dm755 a b
+  - install -d -m 0700 d
+  - install --mode=0644 a b
+  - install -o root -g root -m 0644 a /etc/x
+  - npm install
+  - pnpm install
+invalid:
+  - install a b
+  - install -D a b
+  - install -d d
+  - install -o root a /etc/x
