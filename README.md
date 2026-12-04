@@ -17,3 +17,8 @@ ln -s scripts/libs/public/lint/sgconfig.yml sgconfig.yml
 - Run `scripts/libs/public/lint/check.sh` (needs `shfmt`, `shellcheck`, `ast-grep`).
 
 Rules: [`public/RULES.md`](public/RULES.md).
+
+## Publishing
+
+`./update-dist.sh` points the local `dist` branch at `public/` split from `HEAD`; it refuses to move `dist`
+backwards. Then `git push origin dist`.
