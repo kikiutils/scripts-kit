@@ -1,0 +1,31 @@
+id: sourced-script-rejects-execution
+valid:
+  - |
+    # shellcheck shell=bash
+
+    if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+        printf 'Usage: source %s\n' "$0" >&2
+        exit 1
+    fi
+
+    export X=1
+  - |
+    #!/usr/bin/env bash
+    main() { :; }
+
+    main "$@"
+  - |
+    # shellcheck shell=sh
+    umask 027
+invalid:
+  - |
+    # shellcheck shell=bash
+    export X=1
+  - |
+    #!/usr/bin/env bash
+
+    if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+        exit 1
+    fi
+
+    export X=1

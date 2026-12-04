@@ -1,0 +1,29 @@
+id: sourced-script-rejects-execution
+language: bash
+severity: error
+message: "Executed scripts need '#!/usr/bin/env bash'; source-only scripts omit the shebang and exit with an error when executed, guarded by [[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]"
+ignores: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+utils:
+  shebang:
+    kind: comment
+    nthChild: 1
+    regex: ^#!
+  execution-guard:
+    kind: test_command
+    all:
+      - has: {stopBy: end, kind: variable_name, regex: ^BASH_SOURCE$}
+      - has: {stopBy: end, regex: ^0$, any: [{kind: variable_name}, {kind: special_variable_name}]}
+rule:
+  kind: program
+  # POSIX snippets such as /etc/profile.d/*.sh cannot detect being sourced.
+  not: {has: {kind: comment, regex: 'shellcheck shell=(sh|dash|ash|ksh)\b'}}
+  any:
+    # Without a shebang the file can only be sourced, so it must refuse execution.
+    - all:
+        - not: {has: {matches: shebang}}
+        - not: {has: {stopBy: end, matches: execution-guard}}
+    # A source-only script (guard but no main) must not advertise itself as executable.
+    - all:
+        - has: {matches: shebang}
+        - has: {stopBy: end, matches: execution-guard}
+        - not: {has: {stopBy: end, kind: command, has: {field: name, regex: ^main$}}}
