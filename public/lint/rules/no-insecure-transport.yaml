@@ -10,6 +10,10 @@ rule:
     - kind: command
       all:
         - has: {field: name, regex: ^git$}
+        - has: {regex: "^['\"]?(git|http)://"}
+    - kind: command
+      all:
+        - has: {field: name, regex: ^git$}
         - has: {regex: "(?i)^['\"]?http\\.sslverify['\"]?$"}
         - has: {regex: "(?i)^['\"]?(false|0|no|off)['\"]?$"}
     - kind: command

@@ -4,6 +4,8 @@ valid:
   - curl -fsSLo a "${u}"
   - apt-get install -y x
   - git clone https://x
+  - git clone git@github.com:o/r.git
+  - git clone ssh://git@x/r.git
   - git config http.sslVerify true
   - ssh -o StrictHostKeyChecking=yes h
   - export NODE_TLS_REJECT_UNAUTHORIZED=1
@@ -28,3 +30,7 @@ invalid:
   - echo 'deb [trusted=yes] https://x ./' > f
   - git config --global http.sslVerify false
   - git -c HTTP.SSLVERIFY=no fetch
+  - git clone git://x/r.git
+  - git clone http://x/r.git
+  - git remote add origin 'http://x/r.git'
+  - git submodule add "git://x/${name}.git"
