@@ -1,0 +1,33 @@
+id: log-message-style
+language: bash
+severity: error
+message: 'Pass bk_* log functions one message (bk_die may add an exit code) without a trailing period; extra arguments are dropped'
+utils:
+  arg:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+      - kind: concatenation
+      - kind: simple_expansion
+      - kind: expansion
+      - kind: number
+      - kind: command_substitution
+      - kind: ansi_c_string
+  log-call:
+    kind: command
+    has: {field: name, regex: ^bk_(debug|info|success|warn|error|die_usage)$}
+  die-call:
+    kind: command
+    has: {field: name, regex: ^bk_die$}
+rule:
+  any:
+    - matches: log-call
+      has: {matches: arg, follows: {matches: arg}}
+    - matches: die-call
+      has: {matches: arg, follows: {matches: arg, follows: {matches: arg}}}
+    - any: [{matches: log-call}, {matches: die-call}]
+      has:
+        matches: arg
+        follows: {kind: command_name}
+        regex: '[^.]\.[''"]?$'

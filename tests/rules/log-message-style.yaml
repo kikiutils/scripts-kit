@@ -1,0 +1,13 @@
+id: log-message-style
+valid:
+  - bk_info 'Downloading...'
+  - 'bk_error "Missing file: ${f}"'
+  - bk_die 'Unsupported platform' 2
+  - bk_info "Version ${v}"
+  - bk_warn "Saved to ${dir}/a.b"
+invalid:
+  - bk_info 'Done.'
+  - bk_error "Failed to read ${f}."
+  - bk_info 'Missing file:' "${f}"
+  - bk_warn Disk full
+  - bk_die 'Failed' 1 extra
