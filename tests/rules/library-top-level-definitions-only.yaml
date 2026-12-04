@@ -1,0 +1,30 @@
+id: library-top-level-definitions-only
+valid:
+  - |
+    if [[ -n "${KIT_LOG_LOADED:-}" ]]; then
+        return 0
+    fi
+
+    KIT_LOG_LOADED=1
+    readonly KIT_COLOR_RED=$'\e[31m'
+    declare -A KIT_CACHE=()
+    : "${SCRIPT_NAME:=$(basename -- "$0")}"
+    source "${KIT_DIR}/log.sh"
+    . "${KIT_DIR}/path.sh"
+
+    log_info() {
+        printf '%s\n' "$*"
+        curl -fsSL --proto '=https' --tlsv1.2 x
+    }
+invalid:
+  - curl -fsSL --proto '=https' --tlsv1.2 x
+  - mkdir -p "${HOME}/.cache/x"
+  - echo hi >&2
+  - command -v x && X=1
+  - cat a | grep b
+  - for f in a b; do source "${f}"; done
+  - |
+    if [[ "$(uname)" == Darwin ]]; then
+        brew install x
+    fi
+  - (cd x)

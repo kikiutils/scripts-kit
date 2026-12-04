@@ -1,0 +1,25 @@
+id: library-top-level-definitions-only
+language: bash
+severity: error
+message: Library top level may only define functions, constants and state, source dependencies, or guard against reloading
+files: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+rule:
+  inside: {kind: program}
+  any:
+    - kind: command
+      not: {has: {field: name, regex: ^(source|\.|:)$}}
+    - kind: if_statement
+      has:
+        stopBy: end
+        kind: command
+        not: {has: {field: name, regex: ^return$}}
+    - kind: pipeline
+    - kind: list
+    - kind: redirected_statement
+    - kind: subshell
+    - kind: compound_statement
+    - kind: negated_command
+    - kind: for_statement
+    - kind: c_style_for_statement
+    - kind: while_statement
+    - kind: case_statement
