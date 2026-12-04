@@ -1,0 +1,14 @@
+id: recursive-rm-under-root
+language: bash
+severity: error
+message: "Remove expanded paths recursively with bk_rm_under ROOT PATH..., which refuses ROOT itself, '..' and anything outside ROOT; let bk_mktemp_dir clean up temporary directories"
+# The helpers that implement guarded removal.
+ignores: ['**/libs/public/core/{path,cleanup}.sh', 'public/core/{path,cleanup}.sh']
+rule:
+  kind: command
+  all:
+    - has: {field: name, regex: ^rm$}
+    - has: {regex: '^(-[A-Za-z]*[rR][A-Za-z]*|--recursive)$'}
+    - has:
+        stopBy: end
+        any: [{kind: simple_expansion}, {kind: expansion}, {kind: command_substitution}]

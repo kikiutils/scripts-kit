@@ -1,0 +1,12 @@
+id: recursive-rm-under-root
+valid:
+  - bk_rm_under "${root}" "${root}/build"
+  - rm -f -- "${file}"
+  - rm -rf -- build/cache
+  - rm -- "${dir}/-r"
+invalid:
+  - rm -rf -- "${dir}"
+  - rm -r "$dir/out"
+  - rm -fR -- "${targets[@]}"
+  - rm --recursive --force -- "$(dirname -- "${f}")"
+  - rm -rf ./"${name}"
