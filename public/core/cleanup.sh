@@ -12,6 +12,12 @@ bk_cleanup_add_path() {
         while [[ "${path}" == ?*/ ]]; do
             path="${path%/}"
         done
+        case "${path##*/}" in
+        '' | . | ..)
+            bk_error "Refusing to register cleanup for: $1"
+            return 1
+            ;;
+        esac
         if [[ "${path}" != */* ]]; then
             path="./${path}"
         fi
@@ -45,7 +51,7 @@ bk_cleanup_run() {
         fi
         _bk_entry="${_bk_entry#*:}"
         case "${_bk_entry}" in
-        path:*) rm -rf -- "${_bk_entry#path:}" || (bk_warn "Failed to remove: ${_bk_entry#path:}") ;;
+        path:*) _bk_remove_paths "${_bk_entry#path:}" || (bk_warn "Failed to remove: ${_bk_entry#path:}") ;;
         fn:*) "${_bk_entry#fn:}" || (bk_warn "Cleanup failed: ${_bk_entry#fn:}") ;;
         esac || continue
     done

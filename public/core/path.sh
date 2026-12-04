@@ -189,8 +189,26 @@ bk_rm_under() {
     done
 
     if ((${#targets[@]} > 0)); then
-        rm -rf -- "${targets[@]}"
+        _bk_remove_paths "${targets[@]}"
     fi
+}
+
+# A directory may be removable through its parent even when the caller cannot chmod it.
+_bk_remove_paths() {
+    local path
+
+    if rm -rf -- "$@" 2>/dev/null; then
+        return 0
+    fi
+    for path in "$@"; do
+        if [[ -d "${path}" && ! -L "${path}" ]]; then
+            # Restore traversal before descending, then batch write permission repairs.
+            find "${path}" -type d -user "${EUID}" \( \
+                ! -perm -0500 -exec chmod u+rwx {} \; -o ! -perm -0200 -exec chmod u+w {} + \
+                \) 2>/dev/null || bk_debug "Retrying removal after an incomplete permission repair: ${path}"
+        fi
+    done
+    rm -rf -- "$@"
 }
 
 # Also true for dangling symlinks, unlike [[ -e ]].

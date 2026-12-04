@@ -304,6 +304,49 @@ test_rm_under_removes_targets() {
     (cd -- "${dir}/root" && bk_rm_under "${dir}/root" c)
     assert_missing "${dir}/root/c"
     bk_rm_under "${dir}/root"
+
+    # Read-only trees are removed without touching directories reached through symlinks.
+    mkdir -p "${dir}/root/tree/ro/none" "${dir}/outside/ro"
+    ln -s "${dir}/outside/ro" "${dir}/root/tree/ro/link"
+    chmod 0555 "${dir}/outside/ro" "${dir}/root/tree/ro" "${dir}/root/tree"
+    chmod 0000 "${dir}/root/tree/ro/none"
+    bk_rm_under "${dir}/root" "${dir}/root/tree"
+    assert_missing "${dir}/root/tree"
+    assert_eq "${dir}/outside/ro" "$(find "${dir}/outside/ro" -maxdepth 0 -perm 555)"
+    chmod 0755 "${dir}/outside/ro"
+}
+
+test_cleanup_removes_read_only_trees() {
+    local dir
+    local status=0
+
+    make_fixture_dir dir
+    # shellcheck disable=SC2016
+    "${BASH}" -c '
+        set -euo pipefail
+        source "$1"
+        trap bk_cleanup_run EXIT
+        bk_mktemp_dir tmp "$2"
+        mkdir -p -- "${tmp}/a/b"
+        chmod 0555 "${tmp}/a" "${tmp}"
+        chmod 0000 "${tmp}/a/b"
+    ' _ "${SCRIPT_DIR}/../../public/common.sh" "${dir}" || status=$?
+    assert_eq 0 "${status}"
+    assert_eq '' "$(ls -A -- "${dir}")"
+}
+
+test_cleanup_rejects_unnamed_paths() {
+    local dir
+    local target
+
+    make_fixture_dir dir
+    # Registration alone must reject these, before cleanup can traverse them to change permissions.
+    for target in / "${dir}/." "${dir}/../"; do
+        # shellcheck disable=SC2016
+        if "${BASH}" -c 'source "$1"; bk_cleanup_add_path "$2"' _ "${SCRIPT_DIR}/../../public/common.sh" "${target}" 2>/dev/null; then
+            bk_die "Cleanup accepted an unnamed path: ${target}"
+        fi
+    done
 }
 
 test_rm_under_refuses_unsafe_targets() {
