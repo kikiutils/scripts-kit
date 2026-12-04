@@ -1,0 +1,18 @@
+id: no-cwd-dependence
+language: bash
+severity: error
+message: Do not depend on the caller's working directory; derive paths from the script location
+# Library path helpers resolve caller-supplied relative paths against the cwd by contract.
+ignores: ['**/libs/public/*.sh', 'public/*.sh']
+rule:
+  any:
+    - kind: variable_name
+      regex: ^(PWD|OLDPWD)$
+      inside: {any: [{kind: simple_expansion}, {kind: expansion}]}
+    - kind: command
+      has: {field: name, regex: ^pwd$}
+      # `cd -P -- "$(dirname ...)" && pwd` resolves a directory, not the caller's cwd.
+      not:
+        inside:
+          kind: list
+          has: {stopBy: end, kind: command, has: {field: name, regex: ^cd$}}

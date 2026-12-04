@@ -1,0 +1,14 @@
+id: no-cwd-dependence
+valid:
+  - SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+  - root="$(cd -P -- "${SCRIPT_DIR}/.." && pwd -P)"
+  - SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+  - echo PWD
+  - PWD_LIKE=1
+invalid:
+  - dir="$(pwd)"
+  - cp a "${PWD}/b"
+  - cp a "$PWD/b"
+  - cd "${OLDPWD}"
+  - pwd
+  - x="$(pwd -P)"
