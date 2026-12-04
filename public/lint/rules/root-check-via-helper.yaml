@@ -1,0 +1,17 @@
+id: root-check-via-helper
+language: bash
+severity: error
+message: Check root with bk_is_root, bk_require_root "$@" or bk_require_not_root
+ignores: ['**/libs/public/core/os.sh', public/core/os.sh]
+rule:
+  kind: binary_expression
+  all:
+    - has: {kind: number, regex: ^0$}
+    - has:
+        stopBy: end
+        any:
+          - {kind: variable_name, regex: ^E?UID$}
+          - kind: command
+            all:
+              - has: {field: name, regex: ^id$}
+              - has: {regex: '^-[A-Za-z]*u'}

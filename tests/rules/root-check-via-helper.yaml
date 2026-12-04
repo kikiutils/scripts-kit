@@ -1,0 +1,12 @@
+id: root-check-via-helper
+valid:
+  - bk_require_root "$@"
+  - chown "$(id -u):$(id -g)" "${f}"
+  - if ((count == 0)); then :; fi
+  - printf '%s\n' "${UID}"
+invalid:
+  - if ((EUID != 0)); then exit 1; fi
+  - '[[ "$(id -u)" -eq 0 ]] || exit 1'
+  - if [ "$EUID" -ne 0 ]; then exit 1; fi
+  - '[[ "${UID}" == 0 ]]'
+  - (( $(id -ru) == 0 ))
