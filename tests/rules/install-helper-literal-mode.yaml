@@ -6,6 +6,7 @@ valid:
   - LC_ALL=C bk_install_dir "0750" /opt/app
   - printf x | bk_atomic_write 0600 dest --changed changed
   - install_file src dest
+  - bk_replace_dir 0755 "${staged}" /opt/app
 invalid:
   - bk_install_file src /etc/x 0644
   - bk_install_file "${mode}" src dest
@@ -13,3 +14,4 @@ invalid:
   - bk_atomic_write dest
   - bk_atomic_write 06440 dest
   - bk_install_file
+  - bk_replace_dir "${staged}" /opt/app

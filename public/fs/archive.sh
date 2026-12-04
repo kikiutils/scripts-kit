@@ -78,8 +78,6 @@ bk_extract() {
         status=1
     fi
     if ((status != 0)); then
-        # An archive may leave read-only directories even when extraction fails.
-        find "${staging}" -type d ! -perm -0700 -exec chmod u+rwx {} \; || return
         bk_rm_under "${staging}" "${staging}/list" "${root}" || return
     fi
     rmdir -- "${staging}" || return

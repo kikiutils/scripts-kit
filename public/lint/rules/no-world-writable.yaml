@@ -11,7 +11,7 @@ rule:
   kind: command
   any:
     - all:
-        - has: {field: name, regex: ^bk_(install_file|install_dir|atomic_write)$}
+        - has: {field: name, regex: ^bk_(install_file|install_dir|atomic_write|replace_dir)$}
         # Only the mode; later arguments are paths or owners.
         - has: {field: argument, matches: writable-mode, follows: {kind: command_name}}
     - all:

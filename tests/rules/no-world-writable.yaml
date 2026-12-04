@@ -2,6 +2,7 @@ id: no-world-writable
 valid:
   - bk_install_file 0644 777 dest
   - bk_atomic_write 0600 666
+  - bk_replace_dir 0755 777 dest
   - mkdir -- -m777
   - install -m 0600 -- -m777 dest
   - mkdir -p 777
@@ -22,6 +23,7 @@ invalid:
   - bk_install_file 0666 src dest
   - LC_ALL=C bk_install_dir "0777" dest
   - bk_atomic_write 662 dest
+  - bk_replace_dir 1777 "${staged}" /srv/shared
   - LC_ALL=C chmod -R a+w tree
   - chmod -- 0666 --reference=sample
   - mkdir --mode=0777 tmpdir

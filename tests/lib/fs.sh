@@ -208,12 +208,312 @@ test_ensure_line() {
     bk_ensure_line "${dir}/empty" 'x.*'
     assert_eq 'x.*' "$(<"${dir}/empty")"
 
+    mkdir -- "${dir}/readonly"
+    printf 'present\n' >"${dir}/readonly/file"
+    chmod 0555 "${dir}/readonly"
+    bk_ensure_line "${dir}/readonly/file" present || {
+        chmod 0755 "${dir}/readonly"
+        bk_die 'An existing line required a writable directory'
+    }
+    chmod 0755 "${dir}/readonly"
+
     bk_ensure_line "${dir}/empty" $'y\nx.*' 2>/dev/null || status=$?
     assert_eq 1 "${status}"
     status=0
     bk_ensure_line "${dir}/missing" 'x' 2>/dev/null || status=$?
     assert_eq 1 "${status}"
     assert_eq '' "$(find "${dir}" -mindepth 1 -name 'tmp.*')"
+}
+
+test_replace_symlink() {
+    local dir
+
+    make_fixture_dir dir
+    mkdir -- "${dir}/v1" "${dir}/v2" "${dir}/real"
+    bk_replace_symlink v1 "${dir}/current"
+    assert_eq v1 "$(readlink -- "${dir}/current")"
+    bk_replace_symlink v2 "${dir}/current"
+    assert_eq v2 "$(readlink -- "${dir}/current")"
+    assert_eq '' "$(ls -A -- "${dir}/v1")"
+    if bk_replace_symlink v1 "${dir}/real" 2>/dev/null; then
+        bk_die 'A real directory was replaced by a symlink'
+    fi
+    [[ -d "${dir}/real" && ! -L "${dir}/real" ]]
+    bk_replace_symlink '-odd target' "${dir}/odd"
+    assert_eq '-odd target' "$(readlink -- "${dir}/odd")"
+    assert_eq '' "$(find "${dir}" -mindepth 1 -name 'tmp.*')"
+}
+
+test_replace_dir() {
+    local dir
+    local other
+    local staged
+
+    make_fixture_dir dir
+    mkdir -p -- "${dir}/app/ro"
+    printf 'old\n' >"${dir}/app/file"
+    printf 'old\n' >"${dir}/app/ro/file"
+    chmod 0000 "${dir}/app/ro"
+    bk_mktemp_dir staged "${dir}"
+    printf 'new\n' >"${staged}/file"
+    bk_replace_dir 0750 "${staged}" "${dir}/app/"
+    assert_eq 'new' "$(<"${dir}/app/file")"
+    assert_missing "${dir}/app/ro"
+    assert_mode 750 "${dir}/app"
+    if bk_replace_dir 0700 "${dir}/app/." "${dir}/app" 2>/dev/null; then
+        bk_die 'Replacement accepted the destination as staging'
+    fi
+    assert_mode 750 "${dir}/app"
+
+    bk_mktemp_dir staged "${dir}"
+    bk_replace_dir 0755 "${staged}" "${dir}/fresh"
+    assert_present "${dir}/fresh"
+    assert_eq '' "$(find "${dir}" -mindepth 1 -name 'tmp.*')"
+
+    make_fixture_dir other
+    bk_mktemp_dir staged "${other}"
+    if bk_replace_dir 0755 "${staged}" "${dir}/app" 2>/dev/null; then
+        bk_die 'A staged directory on another parent was accepted'
+    fi
+    ln -s app "${dir}/link"
+    bk_mktemp_dir staged "${dir}"
+    if bk_replace_dir 0755 "${staged}" "${dir}/link" 2>/dev/null; then
+        bk_die 'A symlink destination was replaced'
+    fi
+    assert_eq 'new' "$(<"${dir}/app/file")"
+}
+
+test_replace_dir_read_only_modes() {
+    local dir
+    local staged
+
+    make_fixture_dir dir
+    bk_mktemp_dir staged "${dir}"
+    printf 'v1\n' >"${staged}/file"
+    bk_replace_dir 0555 "${staged}" "${dir}/release"
+    assert_mode 555 "${dir}/release"
+    bk_mktemp_dir staged "${dir}"
+    printf 'v2\n' >"${staged}/file"
+    chmod 0555 "${staged}"
+    bk_replace_dir 0555 "${staged}" "${dir}/release"
+    assert_eq 'v2' "$(<"${dir}/release/file")"
+    assert_mode 555 "${dir}/release"
+    assert_eq '' "$(find "${dir}" -mindepth 1 -name 'tmp.*')"
+}
+
+test_replace_dir_publishes_private_mode() {
+    local dir
+
+    make_fixture_dir dir
+    mkdir -m 0755 -- "${dir}/stage"
+    # Observe the permissions as soon as the public name exists.
+    # shellcheck disable=SC2329 # Called by bk_replace_dir.
+    mv() {
+        command mv "$@" || return
+        if [[ -d "${dir}/release" ]]; then
+            assert_mode 700 "${dir}/release"
+        fi
+    }
+    bk_replace_dir 0700 "${dir}/stage" "${dir}/release"
+    assert_mode 700 "${dir}/release"
+}
+
+test_replace_dir_restores_after_chmod_failure() {
+    local dir
+    local staged
+
+    make_fixture_dir dir
+    mkdir -- "${dir}/release"
+    printf 'old\n' >"${dir}/release/version"
+    chmod 0555 "${dir}/release"
+    bk_mktemp_dir staged "${dir}"
+    touch "${staged}/new"
+    # Root can rename a read-only directory, so its only mode change is before publication.
+    # shellcheck disable=SC2329 # Called by bk_replace_dir.
+    chmod() {
+        if [[ "$2" == 000555 && -f "$3/new" ]] && { bk_is_root || [[ "$3" -ef "${dir}/release" ]]; }; then
+            return 1
+        fi
+        command chmod "$@"
+    }
+    if bk_replace_dir 0555 "${staged}" "${dir}/release" 2>/dev/null; then
+        bk_die 'Replacement succeeded although chmod failed'
+    fi
+    assert_eq old "$(<"${dir}/release/version")"
+    assert_mode 555 "${dir}/release"
+    assert_present "${staged}/new"
+    assert_mode 700 "${staged}"
+    assert_eq '' "$(find "${dir}" -mindepth 1 -maxdepth 1 -name 'tmp.*' ! -path "${staged}")"
+}
+
+test_replace_dir_restores_old_copy() {
+    local dir
+    local staged
+
+    make_fixture_dir dir
+    mkdir -- "${dir}/release"
+    printf 'old\n' >"${dir}/release/file"
+    chmod 0555 "${dir}/release"
+    bk_mktemp_dir staged "${dir}"
+    printf 'new\n' >"${staged}/file"
+    chmod 0550 "${staged}"
+    # The rename that publishes the new copy fails.
+    # shellcheck disable=SC2329 # Called by bk_replace_dir.
+    mv() {
+        if [[ "$1" == -n && "$3" == */new/release ]]; then
+            return 1
+        fi
+        command mv "$@"
+    }
+    if bk_replace_dir 0755 "${staged}" "${dir}/release" 2>/dev/null; then
+        bk_die 'Replacement succeeded although publishing failed'
+    fi
+    assert_eq 'old' "$(<"${dir}/release/file")"
+    assert_mode 555 "${dir}/release"
+    assert_eq 'new' "$(<"${staged}/file")"
+    assert_mode 550 "${staged}"
+    assert_eq '' "$(find "${dir}" -mindepth 1 -maxdepth 1 -name 'tmp.*' ! -path "${staged}")"
+    unset -f mv
+    bk_replace_dir 0755 "${staged}" "${dir}/release"
+    assert_eq 'new' "$(<"${dir}/release/file")"
+    assert_missing "${staged}"
+}
+
+test_replace_dir_keeps_old_copy_when_restore_fails() {
+    local dir
+    local kept
+    local staged
+
+    make_fixture_dir dir
+    mkdir -- "${dir}/app"
+    printf 'old\n' >"${dir}/app/file"
+    bk_mktemp_dir staged "${dir}"
+    printf 'new\n' >"${staged}/file"
+    # Another process claims both public names while the copies are in the private workspace.
+    # shellcheck disable=SC2329 # Called by bk_replace_dir.
+    mv() {
+        if [[ "$1" == -n ]]; then
+            mkdir -p -- "${dir}/app" "${staged}" || return
+        fi
+        command mv "$@"
+    }
+    if bk_replace_dir 0755 "${staged}" "${dir}/app" 2>/dev/null; then
+        bk_die 'Replacement succeeded although the destination appeared'
+    fi
+    assert_eq '' "$(ls -A -- "${dir}/app")"
+    assert_eq '' "$(ls -A -- "${staged}")"
+    kept="$(find "${dir}" -path '*/old/app/file')"
+    assert_eq 'old' "$(<"${kept}")"
+    kept="$(find "${dir}" -path '*/new/*/file')"
+    assert_eq 'new' "$(<"${kept}")"
+}
+
+test_set_kv() {
+    local dir
+    local inode
+
+    make_fixture_dir dir
+    printf 'A=1\n# A=0\n  A=2\nB=2\nA=3' >"${dir}/conf"
+    chmod 0640 "${dir}/conf"
+    bk_set_kv "${dir}/conf" A 'x&\1/|'
+    assert_eq $'A=x&\\1/|\n# A=0\n  A=2\nB=2' "$(<"${dir}/conf")"
+    assert_mode 640 "${dir}/conf"
+    bk_set_kv "${dir}/conf" C ''
+    bk_set_kv "${dir}/conf" PermitRootLogin no ' '
+    assert_eq $'A=x&\\1/|\n# A=0\n  A=2\nB=2\nC=\nPermitRootLogin no' "$(<"${dir}/conf")"
+    inode="$(ls -i -- "${dir}/conf")"
+    bk_set_kv "${dir}/conf" B 2
+    assert_eq "${inode}" "$(ls -i -- "${dir}/conf")"
+    printf 'key=lower\nKEY=old\nlast' >"${dir}/conf"
+    shopt -s nocasematch
+    bk_set_kv "${dir}/conf" KEY new
+    printf 'key=lower\nKEY=new\nlast' >"${dir}/expected"
+    cmp -- "${dir}/expected" "${dir}/conf"
+    bk_set_kv "${dir}/conf" C value
+    printf '\nC=value\n' >>"${dir}/expected"
+    cmp -- "${dir}/expected" "${dir}/conf"
+    if bk_set_kv "${dir}/conf" '' x 2>/dev/null || bk_set_kv "${dir}/conf" A $'1\nB=3' 2>/dev/null ||
+        bk_set_kv "${dir}/conf" A x '' 2>/dev/null; then
+        bk_die 'An empty key or separator, or a multi-line value, was accepted'
+    fi
+    assert_eq '' "$(find "${dir}" -mindepth 1 -name 'tmp.*')"
+}
+
+test_remove_lines() {
+    local dir
+    local inode
+
+    make_fixture_dir dir
+    printf '/dev/sda1 / ext4 defaults 0 1\n/swapfile none swap sw 0 0\n/swapfile2 none swap sw 0 0\n' >"${dir}/fstab"
+    chmod 0644 "${dir}/fstab"
+    bk_remove_lines "${dir}/fstab" '^/swapfile[0-9]* '
+    assert_eq '/dev/sda1 / ext4 defaults 0 1' "$(<"${dir}/fstab")"
+    assert_mode 644 "${dir}/fstab"
+    inode="$(ls -i -- "${dir}/fstab")"
+    bk_remove_lines "${dir}/fstab" '^/swapfile'
+    assert_eq "${inode}" "$(ls -i -- "${dir}/fstab")"
+    bk_remove_lines "${dir}/fstab" '.'
+    assert_eq '' "$(<"${dir}/fstab")"
+    printf 'keep\nDROP\ndrop' >"${dir}/fstab"
+    shopt -s nocasematch
+    bk_remove_lines "${dir}/fstab" '^DROP$'
+    printf 'keep\ndrop' >"${dir}/expected"
+    cmp -- "${dir}/expected" "${dir}/fstab"
+    if bk_remove_lines "${dir}/fstab" '' 2>/dev/null; then
+        bk_die 'An empty pattern was accepted'
+    fi
+}
+
+test_stamp() {
+    local dir
+
+    make_fixture_dir dir
+    if bk_stamp_matches "${dir}/stamp" 1.0; then
+        bk_die 'A missing stamp matched'
+    fi
+    bk_stamp_write "${dir}/stamp" 1.0
+    bk_stamp_matches "${dir}/stamp" 1.0
+    if bk_stamp_matches "${dir}/stamp" 1.1; then
+        bk_die 'A different stamp matched'
+    fi
+    bk_stamp_write "${dir}/stamp" $'release\n'
+    bk_stamp_matches "${dir}/stamp" $'release\n'
+    shopt -s nocasematch
+    if bk_stamp_matches "${dir}/stamp" release || bk_stamp_matches "${dir}/stamp" $'RELEASE\n'; then
+        bk_die 'A different stamp matched'
+    fi
+}
+
+test_sha256_sums() {
+    local checker=(sha256sum)
+    local dir
+
+    make_fixture_dir dir
+    mkdir -- "${dir}/other"
+    printf 'abc' >"${dir}/a.tar.gz"
+    printf 'def' >"${dir}/-b"
+    printf 'literal dash' >"${dir}/-"
+    printf 'x' >"${dir}/other/c"
+    bk_sha256_sums "${dir}/SHA256SUMS" "${dir}/a.tar.gz" "${dir}/-b" "${dir}/-"
+    bk_sha256_sums "${dir}/a.tar.gz.sha256" "${dir}/a.tar.gz"
+    assert_eq 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  a.tar.gz' "$(<"${dir}/a.tar.gz.sha256")"
+    if ! bk_has_cmd sha256sum; then
+        checker=(shasum -a 256)
+    fi
+    printf 'x' >"${dir}/trailing"$'\r'
+    if bk_sha256_sums "${dir}/SHA256SUMS" "${dir}/SHA256SUMS" 2>/dev/null ||
+        bk_sha256_sums "${dir}/SHA256SUMS" 2>/dev/null ||
+        bk_sha256_sums "${dir}/SHA256SUMS" "${dir}/trailing"$'\r' 2>/dev/null; then
+        bk_die 'An invalid checksum list was accepted'
+    fi
+    (cd -- "${dir}" && "${checker[@]}" -c SHA256SUMS </dev/null >/dev/null)
+    if bk_sha256_sums "${dir}/SHA256SUMS" "${dir}/other/c" 2>/dev/null; then
+        bk_die 'A file outside the sums directory was accepted'
+    fi
+    printf 'x' >"${dir}/back\\slash"
+    if bk_sha256_sums "${dir}/SHA256SUMS" "${dir}/back\\slash" 2>/dev/null; then
+        bk_die 'A backslash in a file name was accepted'
+    fi
 }
 
 test_sha256() {

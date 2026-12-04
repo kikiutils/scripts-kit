@@ -32,6 +32,7 @@ valid:
         trap bk_cleanup_run EXIT
         bk_install_file 0644 src dest
         bk_extract a.tar.gz out
+        bk_replace_dir 0755 "${staged}" out
     }
 invalid:
   - |
@@ -42,6 +43,15 @@ invalid:
     main() {
         trap bk_cleanup_run EXIT
         (bk_ensure_line file line)
+    }
+  - |
+    main() {
+        bk_set_kv /etc/default/app KEY value
+    }
+  - |
+    main() {
+        trap bk_cleanup_run EXIT
+        version="$(bk_stamp_write stamp 1)"
     }
   - |
     main() {
