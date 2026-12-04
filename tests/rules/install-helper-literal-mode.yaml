@@ -1,0 +1,15 @@
+id: install-helper-literal-mode
+valid:
+  - bk_install_file 0644 src /etc/x
+  - bk_install_file '0600' src dest root:root
+  - bk_install_dir 755 /opt/app
+  - LC_ALL=C bk_install_dir "0750" /opt/app
+  - printf x | bk_atomic_write 0600 dest --changed changed
+  - install_file src dest
+invalid:
+  - bk_install_file src /etc/x 0644
+  - bk_install_file "${mode}" src dest
+  - bk_install_dir u=rwx /opt/app
+  - bk_atomic_write dest
+  - bk_atomic_write 06440 dest
+  - bk_install_file

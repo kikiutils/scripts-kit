@@ -4,7 +4,7 @@
     "lint": "eslint --max-warnings 0",
     "lint:fix": "eslint --fix --max-warnings 0",
     "lint:sh": "public/lint/check.sh",
-    "test:lib": "tests/lib/core.sh",
+    "test:lib": "tests/lib.sh",
     "test:rules": "ast-grep test --skip-snapshot-tests"
   },
   "devDependencies": {

@@ -6,7 +6,7 @@ ignores: ['**/libs/**/*.{sh,bash}', 'public/**/*.{sh,bash}']
 utils:
   registration:
     kind: command
-    has: {field: name, regex: ^bk_(mktemp_dir|mktemp_file|cleanup_add_path|cleanup_add_fn)$}
+    has: {field: name, regex: ^bk_(mktemp_dir|mktemp_file|cleanup_add_path|cleanup_add_fn|install_file|atomic_write|ensure_line|extract)$}
   pipeline-child:
     inside: {kind: pipeline}
     any:

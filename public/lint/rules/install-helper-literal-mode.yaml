@@ -1,0 +1,12 @@
+id: install-helper-literal-mode
+language: bash
+severity: error
+message: Pass the mode of bk_install_file, bk_install_dir and bk_atomic_write as a literal octal first argument, such as 0644
+rule:
+  kind: command
+  has: {field: name, regex: ^bk_(install_file|install_dir|atomic_write)$}
+  not:
+    has:
+      field: argument
+      regex: '^(''[0-7]{3,4}''|"[0-7]{3,4}"|[0-7]{3,4})$'
+      follows: {kind: command_name}

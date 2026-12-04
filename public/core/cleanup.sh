@@ -53,9 +53,8 @@ bk_cleanup_run() {
     return "${_bk_status}"
 }
 
-# Usage: bk_mktemp_dir OUT_VAR [PARENT]
-# Creates a 0700 directory removed on exit; PARENT keeps it on the target filesystem for atomic mv.
-bk_mktemp_dir() {
+# Staging directories retain inherited setgid so published files get the destination parent's group.
+_bk_mktemp_dir() {
     local -n _bk_ref_dir="$1"
     local _bk_args=(-d --)
 
@@ -64,7 +63,15 @@ bk_mktemp_dir() {
     fi
 
     _bk_ref_dir="$(umask 077 && mktemp "${_bk_args[@]}")" || return
-    bk_cleanup_add_path "${_bk_ref_dir}" || return
+    bk_cleanup_add_path "${_bk_ref_dir}"
+}
+
+# Usage: bk_mktemp_dir OUT_VAR [PARENT]
+# Creates a 0700 directory removed on exit; PARENT keeps it on the target filesystem for atomic mv.
+bk_mktemp_dir() {
+    local -n _bk_ref_dir="$1"
+
+    _bk_mktemp_dir "$@" || return
     # New directories can inherit setgid even with an owner-only creation mode.
     if [[ -g "${_bk_ref_dir}" ]]; then
         chmod -- g-s "${_bk_ref_dir}"

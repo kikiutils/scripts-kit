@@ -27,7 +27,22 @@ valid:
         trap bk_cleanup_run EXIT
         values | while read -r v; do bk_mktemp_dir tmp; done
     }
+  - |
+    main() {
+        trap bk_cleanup_run EXIT
+        bk_install_file 0644 src dest
+        bk_extract a.tar.gz out
+    }
 invalid:
+  - |
+    main() {
+        bk_atomic_write 0600 dest <<<"${value}"
+    }
+  - |
+    main() {
+        trap bk_cleanup_run EXIT
+        (bk_ensure_line file line)
+    }
   - |
     main() {
         bk_mktemp_file tmp
