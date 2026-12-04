@@ -1,0 +1,13 @@
+id: no-pipe-truncation
+language: bash
+severity: error
+message: Under pipefail, a reader that exits early (head, grep -q, grep -m) fails the writer with SIGPIPE; capture the output first, or use 'grep pattern >/dev/null' which reads all input
+rule:
+  kind: command
+  inside: {kind: pipeline}
+  not: {nthChild: 1}
+  any:
+    - has: {field: name, regex: ^head$}
+    - all:
+        - has: {field: name, regex: ^(e|f)?grep$}
+        - has: {regex: '^(-[A-Za-z]*[qm][A-Za-z0-9]*|--quiet|--silent|--max-count(=.*)?)$'}
