@@ -1,0 +1,25 @@
+id: no-shell-c-interpolation
+valid:
+  - |
+    sh -c 'printf "%s\n" "$1"' _ "${value}"
+  - |
+    find . -name '*.sh' -exec sh -c 'shfmt -d "$@"' sh {} +
+  - |
+    bash -c 'echo hi'
+  - |
+    bash "${script}" "${arg}"
+  - |
+    echo "-c ${x}"
+invalid:
+  - |
+    sh -c "rm -rf ${dir}"
+  - |
+    bash -c "echo $1"
+  - |
+    bash -ec "cd ${dir} && make"
+  - |
+    sh -c "$(printf 'x')"
+  - |
+    find . -exec sh -c 'cat {}' \;
+  - |
+    xargs -I{} bash -c "process {}"

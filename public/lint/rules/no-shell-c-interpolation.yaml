@@ -1,0 +1,26 @@
+id: no-shell-c-interpolation
+language: bash
+severity: error
+message: Values interpolated into a 'sh -c' script are parsed as code; use a single-quoted script and pass values as arguments, e.g. sh -c '... "$1"' _ "${value}"
+utils:
+  c-flag:
+    regex: ^-[A-Za-z]*c[A-Za-z]*$
+  interpolated-script:
+    follows: {matches: c-flag}
+    any:
+      - kind: string
+        has:
+          stopBy: end
+          any: [{kind: simple_expansion}, {kind: expansion}, {kind: command_substitution}]
+      - any: [{kind: string}, {kind: raw_string}]
+        regex: \{\}
+rule:
+  kind: command
+  any:
+    - all:
+        - has: {field: name, regex: ^(ba|da|z|k)?sh$}
+        - has: {matches: interpolated-script}
+    # find -exec / xargs running a shell with the script as an argument.
+    - all:
+        - has: {regex: ^(ba|da|z|k)?sh$}
+        - has: {matches: interpolated-script}
