@@ -22,6 +22,8 @@ utils:
     has: {field: name, regex: ^bk_die$}
 rule:
   any:
+    - any: [{matches: log-call}, {matches: die-call}]
+      not: {has: {field: argument, regex: .}}
     - matches: log-call
       has: {matches: arg, follows: {matches: arg}}
     - matches: die-call

@@ -2,13 +2,59 @@ id: no-pipe-to-shell
 language: bash
 severity: error
 message: Do not execute downloaded content directly; download to a mktemp directory and verify first
+utils:
+  download:
+    kind: command
+    has: {field: name, regex: '^(curl|wget)$'}
+  shell:
+    kind: command
+    has: {field: name, regex: '(^|/)(ba|da|z|k)?sh$'}
+  # A wrapper hides the shell from the name check; treat any shell argument as executing stdin.
+  wrapped-shell:
+    kind: command
+    all:
+      - has: {field: name, regex: '(^|/)(sudo|doas|env|command|exec|nice|nohup|time|busybox|su)$'}
+      - has: {regex: '(^|/)(ba|da|z|k)?sh$', not: {kind: command_name}}
+  operand:
+    follows: {stopBy: end, kind: command_name}
+    not:
+      any:
+        - regex: '^[-+]'
+        - kind: herestring_redirect
+        - follows: {regex: '^([-+][oO]|--rcfile|--init-file)$'}
+  script-operand:
+    matches: operand
+    not: {follows: {stopBy: end, matches: operand}}
+  shell-option:
+    not:
+      follows: {stopBy: end, any: [{regex: ^--$}, {matches: operand}]}
+  stdin-option:
+    matches: shell-option
+    regex: '^-[A-Za-z]*s'
+  stdin-shell:
+    matches: shell
+    not: {has: {matches: shell-option, regex: '^-[A-Za-z]*c'}}
+    any:
+      - not: {has: {matches: operand}}
+      - has: {matches: stdin-option}
+      - has: {matches: script-operand, regex: '^["'']?/dev/(stdin|fd/0)["'']?$'}
 rule:
   any:
     - kind: pipeline
-      all:
-        - has: {kind: command, has: {field: name, regex: '^(curl|wget)$'}}
-        - has: {kind: command, has: {field: name, regex: '^(ba|da|z)?sh$'}}
+      has:
+        any: [{matches: stdin-shell}, {matches: wrapped-shell}]
+        follows:
+          stopBy: end
+          any:
+            - matches: download
+            - kind: redirected_statement
+              has: {field: body, matches: download}
     - kind: command
-      all:
-        - has: {field: name, regex: '^(ba|da|z)?sh$|^source$|^\.$'}
-        - has: {stopBy: end, kind: command, has: {field: name, regex: '^(curl|wget)$'}}
+      any: [{matches: shell}, {has: {field: name, regex: '^(source|\.)$'}}]
+      not:
+        all:
+          - has: {matches: stdin-option}
+          - not: {has: {matches: shell-option, regex: '^-[A-Za-z]*c'}}
+      has:
+        matches: script-operand
+        has: {stopBy: end, matches: download}

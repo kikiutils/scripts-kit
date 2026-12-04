@@ -10,4 +10,9 @@ rule:
     - has: {field: name, regex: ^head$}
     - all:
         - has: {field: name, regex: ^(e|f)?grep$}
-        - has: {regex: '^(-[A-Za-z]*[qm][A-Za-z0-9]*|--quiet|--silent|--max-count(=.*)?)$'}
+        - has:
+            regex: '^(-[A-Za-z]*[qm][A-Za-z0-9]*|--quiet|--silent|--max-count(=.*)?)$'
+            not:
+              any:
+                - follows: {stopBy: end, regex: ^--$}
+                - follows: {regex: '^(-[A-Za-z]*[ef]|--regexp|--file)$'}

@@ -1,7 +1,7 @@
 id: no-unsafe-mktemp
 language: bash
 severity: error
-message: mktemp -u and tempfile only return a name, so another process can claim the path first; let mktemp create the file or directory
+message: Use mktemp to create the temporary file or directory. Its -u option only prints a name that another process can claim first, and the separate tempfile utility is deprecated.
 rule:
   kind: command
   any:

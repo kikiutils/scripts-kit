@@ -2,11 +2,31 @@ id: no-world-writable
 language: bash
 severity: error
 message: Do not make files world-writable
+utils:
+  before-option-end:
+    not: {follows: {stopBy: end, regex: ^--$}}
+  writable-mode:
+    regex: '(^(-[A-Za-z]*m|--mode=)?["'']?[0-7]?[0-7]{2}[2367]["'']?$)|(^(-[A-Za-z]*m|--mode=)?["'']?|,)([ugoa]*[oa][ugoa]*)?[+=][rwxXst]*w'
 rule:
   kind: command
-  all:
-    - has: {field: name, regex: ^(chmod|install|mkdir)$}
-    - any:
-        - has: {regex: '^[0-7]?[0-7]{2}[2367]$'}
-        - has: {regex: '^-m[0-7]?[0-7]{2}[2367]$'}
-        - has: {regex: '(^|,)([ugoa]*[oa][ugoa]*)?[+=][rwxXst]*w'}
+  any:
+    - all:
+        - has: {field: name, regex: ^chmod$}
+        - not: {has: {regex: '^--reference(=|$)', matches: before-option-end}}
+        # The mode is the first operand; later operands are file names.
+        - has:
+            matches: writable-mode
+            follows: {stopBy: end, kind: command_name}
+            not:
+              follows:
+                stopBy: {kind: command_name}
+                # A symbolic mode may begin with a minus, as in chmod -x FILE.
+                regex: '^([^-]|-[rwxXstugo]+(,|$))'
+                not: {kind: command_name}
+    - all:
+        - has: {field: name, regex: ^(install|mkdir)$}
+        - has:
+            all: [{matches: writable-mode}, {matches: before-option-end}]
+            any:
+              - regex: '^(-[A-Za-z]*m|--mode=)'
+              - follows: {regex: '^(-[A-Za-z]*m|--mode)$'}

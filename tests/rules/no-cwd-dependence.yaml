@@ -5,6 +5,15 @@ valid:
   - SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
   - echo PWD
   - PWD_LIKE=1
+  - |
+    dir=$(cd -- "$base" && prepare && pwd -P)
+  - |
+    cd -- "$base" && pwd -P >location
+  - |
+    dir=$(cd -- "$base" || return; pwd -P)
+  - |
+    cd -- "$base" || exit 1
+    pwd -P >location
 invalid:
   - dir="$(pwd)"
   - cp a "${PWD}/b"
@@ -12,3 +21,15 @@ invalid:
   - cd "${OLDPWD}"
   - pwd
   - x="$(pwd -P)"
+  - |
+    dir=$(cd -- "$base" || pwd)
+  - |
+    dir=$(pwd && cd -- "$base")
+  - |
+    dir=$( (cd -- "$base") && pwd)
+  - |
+    dir=$(cd -- "$base" || recover && pwd)
+  - |
+    dir=$(cd -- "$base" || warn; pwd)
+  - |
+    dir=$(cd -- "$base" || exit 1 & pwd)

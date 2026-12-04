@@ -6,13 +6,31 @@ utils:
   waits:
     kind: command
     has: {field: name, regex: ^wait$}
-  forwards-signals:
+  handler:
+    any:
+      - follows: {kind: command_name}
+      - follows: {regex: ^--$, follows: {kind: command_name}}
+    not: {regex: '^(-.*|[0-9]+|["'']-?["''])$'}
+  signal:
+    follows: {stopBy: end, matches: handler}
+  trap-call:
     kind: command
-    all:
-      - has: {field: name, regex: ^trap$}
-      - has: {regex: ^(SIG)?(TERM|INT|HUP)$}
+    has: {field: name, regex: ^trap$}
 rule:
-  any: [{kind: command}, {kind: pipeline}, {kind: list}, {kind: subshell}, {kind: redirected_statement}, {kind: compound_statement}]
+  any:
+    - kind: command
+    - kind: negated_command
+    - kind: variable_assignment
+    - kind: pipeline
+    - kind: list
+    - kind: subshell
+    - kind: redirected_statement
+    - kind: compound_statement
+    - kind: while_statement
+    - kind: for_statement
+    - kind: c_style_for_statement
+    - kind: if_statement
+    - kind: case_statement
   precedes: {regex: ^&$}
   not:
     inside:
@@ -20,4 +38,6 @@ rule:
       kind: program
       all:
         - has: {stopBy: end, matches: waits}
-        - has: {stopBy: end, matches: forwards-signals}
+        - has: {stopBy: end, matches: trap-call, has: {matches: signal, regex: '^["'']?(SIGTERM|TERM|15)["'']?$'}}
+        - has: {stopBy: end, matches: trap-call, has: {matches: signal, regex: '^["'']?(SIGINT|INT|2)["'']?$'}}
+        - has: {stopBy: end, matches: trap-call, has: {matches: signal, regex: '^["'']?(SIGHUP|HUP|1)["'']?$'}}

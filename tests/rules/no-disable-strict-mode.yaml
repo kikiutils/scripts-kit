@@ -1,11 +1,23 @@
 id: no-disable-strict-mode
 valid:
+  - shopt -qo pipefail
+  - shopt -so errexit
+  - set -- +e
+  - set +o xtrace -o pipefail
   - set -euo pipefail
   - set +x
   - set +o xtrace
   - shopt -s inherit_errexit
   - shopt -u nullglob
+  - |
+    set -e -- +u
+  - |
+    set data +u
+  - |
+    shopt -qu nullglob
 invalid:
+  - shopt -uo pipefail
+  - shopt -u -o errexit nounset
   - set +e
   - set +u
   - set +eu
@@ -13,3 +25,9 @@ invalid:
   - set +o nounset
   - set +o pipefail
   - shopt -u inherit_errexit
+  - |
+    set +e -- rest
+  - |
+    set -o pipefail +u
+  - |
+    shopt -qu inherit_errexit

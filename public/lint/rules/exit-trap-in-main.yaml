@@ -6,7 +6,8 @@ rule:
   kind: command
   all:
     - has: {field: name, regex: ^trap$}
-    - has: {regex: ^(EXIT|0)$}
+    - has: {regex: '^["'']?(EXIT|0)["'']?$', not: {kind: command_name}}
+    - not: {has: {regex: ^-p$}}
   not:
     inside:
       kind: function_definition

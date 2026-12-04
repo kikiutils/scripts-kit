@@ -6,6 +6,10 @@ valid:
   - cmd | grep -v x | sort
   - out="$(cmd)"
   - cmd | sed -n 1p
+  - |
+    producer | grep -- -q
+  - |
+    producer | grep -e -m1
 invalid:
   - cmd | head -n 1
   - cmd | head -1
@@ -16,3 +20,5 @@ invalid:
   - cmd | grep --max-count=1 x
   - cmd | sort | head -n 3
   - if cmd | grep -q x; then :; fi
+  - |
+    producer | grep -q -- -q

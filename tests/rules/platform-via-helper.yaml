@@ -1,5 +1,10 @@
 id: platform-via-helper
 valid:
+  - LC_ALL=C uname -s -r
+  - command -p mkdir -p out
+  - p="$(command -v git 2>/dev/null)"
+  - uname -s -r
+  - uname -p
   - target="$(readlink -- "${link}")"
   - command git status
   - type bk_info
@@ -7,6 +12,7 @@ valid:
   - '[[ -s "/boot/vmlinuz-$(uname -r)" ]]'
   - kache_path="$(command -v kache)"
 invalid:
+  - LC_ALL=C uname -m
   - readlink -f -- "${p}"
   - readlink --canonicalize "${p}"
   - realpath -m "${p}"
@@ -17,3 +23,12 @@ invalid:
   - if ! command -v rsync >/dev/null; then exit 1; fi
   - which jq
   - type -P jq
+  - realpath -- "$@"
+  - realpath -- one two
+  - readlink -f -- "${first}" "${second}"
+  - command -V git
+  - which -a bash
+  - tool="$(which git)"
+  - realpath --relative-to "${root}" "${file}"
+  - which -s git
+  - realpath -e "${p}"

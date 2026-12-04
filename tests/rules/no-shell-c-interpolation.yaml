@@ -10,6 +10,16 @@ valid:
     bash "${script}" "${arg}"
   - |
     echo "-c ${x}"
+  - |
+    sh -c 'printf "{}"'
+  - |
+    find . -exec sh -c 'printf "%s" "$1"' _ {} \;
+  - |
+    xargs -n1 sh -c 'printf "{}"'
+  - |
+    bash script.sh -c "$argument"
+  - |
+    printf '%s\n' sh -c "$argument"
 invalid:
   - |
     sh -c "rm -rf ${dir}"
@@ -23,3 +33,11 @@ invalid:
     find . -exec sh -c 'cat {}' \;
   - |
     xargs -I{} bash -c "process {}"
+  - |
+    /bin/sh -c $script
+  - |
+    bash -o pipefail -c "printf %s $value"
+  - |
+    find . -execdir env sh -c 'printf "{}"' \;
+  - |
+    xargs -I '{}' sh -c 'printf "{}"'

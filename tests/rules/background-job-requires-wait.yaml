@@ -9,7 +9,35 @@ valid:
     }
   - |
     a && b
+  - |
+    trap forward TERM INT
+    trap hangup HUP
+    worker &
+    pid=$!
+    wait "$pid"
+  - |
+    trap -- forward TERM INT HUP
+    worker &
+    wait "$!"
+  - |
+    trap forward TERM INT HUP
+    while next; do work; done &
+    wait "$!"
 invalid:
+  - |
+    ! work &
+  - |
+    result=$(work) &
+  - |
+    while next; do work; done &
+  - |
+    for task in one two; do work "$task"; done &
+  - |
+    for ((i=0; i<2; i++)); do work "$i"; done &
+  - |
+    if ready; then work; fi &
+  - |
+    case "$mode" in fast) work;; esac &
   - |
     worker &
   - |
@@ -18,3 +46,19 @@ invalid:
   - |
     trap 'kill "${pid}"' TERM
     (cd x && run) &
+  - |
+    trap forward TERM
+    worker &
+    wait "$!"
+  - |
+    trap -p HUP INT TERM
+    worker &
+    wait "$!"
+  - |
+    trap '' HUP INT TERM
+    worker &
+    wait "$!"
+  - |
+    trap -- - HUP INT TERM
+    worker &
+    wait "$!"

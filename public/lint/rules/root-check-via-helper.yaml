@@ -6,12 +6,12 @@ ignores: ['**/libs/public/core/os.sh', public/core/os.sh]
 rule:
   kind: binary_expression
   all:
-    - has: {kind: number, regex: ^0$}
+    - has: {field: operator, regex: '^(==?|!=|[<>]=?|-(eq|ne|[gl][te]))$'}
+    - has: {regex: '^["'']?0["'']?$'}
     - has:
-        stopBy: end
         any:
-          - {kind: variable_name, regex: ^E?UID$}
-          - kind: command
-            all:
-              - has: {field: name, regex: ^id$}
-              - has: {regex: '^-[A-Za-z]*u'}
+          - regex: '^"?(\$\{E?UID\}|\$E?UID|E?UID)"?$'
+          - has:
+              stopBy: end
+              kind: command
+              regex: '^id\s+(-u|-ru|-ur|--user)$'

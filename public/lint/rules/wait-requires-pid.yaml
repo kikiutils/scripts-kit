@@ -5,4 +5,13 @@ message: A bare wait always returns 0 and discards job failures; wait on each PI
 rule:
   kind: command
   has: {field: name, regex: ^wait$}
-  not: {has: {regex: ., not: {kind: command_name}}}
+  not:
+    any:
+      - has: {regex: '^-[fn]*n[fnp]*', not: {follows: {stopBy: end, regex: ^--$}}}
+      - has:
+          follows: {stopBy: end, kind: command_name}
+          not:
+            any:
+              - regex: ^-
+              - follows: {regex: '^-[fn]*p$'}
+              - kind: herestring_redirect

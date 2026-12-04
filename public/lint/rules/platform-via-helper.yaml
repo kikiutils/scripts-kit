@@ -7,6 +7,8 @@ ignores: ['**/libs/public/core/*.sh', 'public/core/*.sh']
 rule:
   kind: command
   any:
+    # Every realpath and which form is non-portable; loop bk_realpath over multiple paths and
+    # capture a command path with $(command -v NAME). Options without a helper need an ignore with a reason.
     - has: {field: name, regex: ^(realpath|which)$}
     - all:
         - has: {field: name, regex: ^readlink$}
@@ -14,11 +16,17 @@ rule:
     # Other fields such as the kernel release (-r) have no helper.
     - all:
         - has: {field: name, regex: ^uname$}
+        # Only the kernel name or machine alone; any other field has no helper.
         - any:
             - not: {has: {field: argument, regex: .}}
-            - has: {field: argument, regex: '^-[A-Za-z]*[smp]'}
+            - has: {field: argument, regex: '^(-[sm]|--kernel-name|--machine)$', nthChild: {position: 1, reverse: true}}
     - all:
-        - has: {field: name, regex: ^(command|type)$}
-        - has: {regex: '^-[A-Za-z]*[vVpP]'}
+        - any:
+            - all:
+                - has: {field: name, regex: ^command$}
+                - has: {field: argument, regex: '^-[A-Za-z]*[vV]'}
+            - all:
+                - has: {field: name, regex: ^type$}
+                - has: {field: argument, regex: '^-[pP]$'}
         # Capturing the resolved path has no helper.
-        - not: {inside: {kind: command_substitution}}
+        - not: {inside: {stopBy: {kind: function_definition}, kind: command_substitution}}

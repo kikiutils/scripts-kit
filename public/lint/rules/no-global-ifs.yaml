@@ -1,7 +1,18 @@
 id: no-global-ifs
 language: bash
 severity: error
-message: Changing IFS globally alters word splitting everywhere after it; scope it to one command (IFS=, read -ra parts) or a function (local IFS=,)
+message: Changing IFS globally alters subsequent word splitting. Scope it to one command (IFS=, read -ra parts), a function (local IFS=,) or a subshell.
+utils:
+  local-ifs:
+    kind: declaration_command
+    regex: ^local\b
+    inside: {kind: compound_statement, inside: {field: body, kind: function_definition}}
+    has:
+      any:
+        - kind: variable_name
+          regex: ^IFS$
+        - kind: variable_assignment
+          has: {field: name, regex: ^IFS$}
 rule:
   kind: variable_assignment
   has: {field: name, regex: ^IFS$}
@@ -11,3 +22,11 @@ rule:
       - inside: {kind: command}
       # `local IFS=x` is scoped to the function.
       - inside: {kind: declaration_command, regex: ^local\b}
+      - inside:
+          stopBy: {kind: function_definition}
+          any: [{kind: subshell}, {kind: command_substitution}, {kind: process_substitution}]
+      - follows: {stopBy: end, matches: local-ifs}
+      - inside:
+          stopBy: {kind: function_definition}
+          not: {kind: function_definition}
+          follows: {stopBy: end, matches: local-ifs}

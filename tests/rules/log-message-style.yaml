@@ -6,6 +6,8 @@ valid:
   - bk_info "Version ${v}"
   - bk_warn "Saved to ${dir}/a.b"
 invalid:
+  - bk_info
+  - bk_die
   - bk_info 'Done.'
   - bk_error "Failed to read ${f}."
   - bk_info 'Missing file:' "${f}"

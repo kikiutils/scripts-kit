@@ -2,17 +2,29 @@ id: no-disable-strict-mode
 language: bash
 severity: error
 message: Do not disable errexit, nounset, pipefail or inherit_errexit; capture failures with 'if !' or '|| status=$?'
+utils:
+  option:
+    not:
+      follows:
+        stopBy: end
+        any:
+          - regex: '^(--|-)$'
+          - follows: {stopBy: end, kind: command_name}
+            not: {any: [{regex: '^[-+]'}, {follows: {regex: '^[-+][A-Za-z]*o$'}}]}
 rule:
   kind: command
   any:
     - all:
         - has: {field: name, regex: ^set$}
         - any:
-            - has: {regex: '^\+[A-Za-z]*[eu]'}
-            - all:
-                - has: {regex: ^\+o$}
-                - has: {regex: ^(errexit|nounset|pipefail)$}
+            - has: {matches: option, regex: '^\+[A-Za-z]*[eu]'}
+            - has: {matches: option, regex: ^(errexit|nounset|pipefail)$, follows: {regex: '^\+[A-Za-z]*o$'}}
     - all:
         - has: {field: name, regex: ^shopt$}
-        - has: {regex: ^-u$}
-        - has: {regex: ^inherit_errexit$}
+        - has: {regex: '^-[pqosu]*u[pqosu]*$', not: {follows: {stopBy: end, regex: ^--$}}}
+        - any:
+            - has: {regex: ^inherit_errexit$}
+              not: {has: {matches: option, regex: '^-[pqosu]*o[pqosu]*$'}}
+            - all:
+                - has: {matches: option, regex: '^-[pqosu]*o[pqosu]*$'}
+                - has: {regex: ^(errexit|nounset|pipefail)$}

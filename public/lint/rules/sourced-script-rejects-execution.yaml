@@ -2,7 +2,7 @@ id: sourced-script-rejects-execution
 language: bash
 severity: error
 message: "Executed scripts need '#!/usr/bin/env bash'; source-only scripts omit the shebang and exit with an error when executed, guarded by [[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]"
-ignores: ['**/libs/**/*.sh', 'public/**/*.sh']
+ignores: ['**/libs/**/*.{sh,bash}', 'public/**/*.{sh,bash}']
 utils:
   shebang:
     kind: comment
@@ -13,6 +13,62 @@ utils:
     all:
       - has: {stopBy: end, kind: variable_name, regex: ^BASH_SOURCE$}
       - has: {stopBy: end, regex: ^0$, any: [{kind: variable_name}, {kind: special_variable_name}]}
+  unequal:
+    matches: execution-guard
+    has:
+      kind: binary_expression
+      has: {field: operator, regex: ^!=$}
+      not: {has: {kind: unary_expression}}
+  equal:
+    matches: execution-guard
+    has:
+      kind: binary_expression
+      has: {field: operator, regex: '^(==?|-ef)$'}
+      not: {has: {kind: unary_expression}}
+  terminates:
+    kind: command
+    has: {field: name, regex: ^(exit|bk_die|bk_die_usage)$}
+  diagnostic:
+    kind: command
+    has: {field: name, regex: '^(echo|printf|:|true|bk_(debug|info|warn|error|success))$'}
+  exits-when-sourced:
+    any:
+      - kind: if_statement
+        all:
+          - has: {field: condition, matches: unequal}
+          - has: {matches: terminates}
+      - kind: if_statement
+        all:
+          - has: {field: condition, matches: equal}
+          - has: {kind: else_clause, has: {matches: terminates}}
+      - kind: list
+        has:
+          matches: terminates
+          any:
+            - follows: {regex: '^&&$', follows: {matches: unequal}}
+            - follows: {regex: '^\|\|$', follows: {matches: equal}}
+  rejection-guard:
+    matches: execution-guard
+    inside:
+      any: [{kind: if_statement}, {kind: list}]
+      # A guard can delegate to a helper. Printing a hint or exiting successfully cannot reject execution.
+      has:
+        stopBy: {any: [{kind: function_definition}, {kind: subshell}, {kind: command_substitution}, {kind: process_substitution}]}
+        kind: command
+        not:
+          any:
+            - matches: diagnostic
+            - all:
+                - has: {field: name, regex: ^exit$}
+                - any:
+                    - has: {field: argument, regex: '^["'']?0+["'']?$'}
+                    - not: {has: {field: argument, regex: .}}
+                      follows:
+                        any:
+                          - regex: '^(then|&&)$'
+                          - matches: diagnostic
+                          - kind: redirected_statement
+                            has: {field: body, matches: diagnostic}
 rule:
   kind: program
   # POSIX snippets such as /etc/profile.d/*.sh cannot detect being sourced.
@@ -21,7 +77,9 @@ rule:
     # Without a shebang the file can only be sourced, so it must refuse execution.
     - all:
         - not: {has: {matches: shebang}}
-        - not: {has: {stopBy: end, matches: execution-guard}}
+        - any:
+            - not: {has: {stopBy: end, matches: rejection-guard}}
+            - has: {matches: exits-when-sourced}
     # A source-only script (guard but no main) must not advertise itself as executable.
     - all:
         - has: {matches: shebang}

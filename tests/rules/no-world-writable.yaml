@@ -1,5 +1,11 @@
 id: no-world-writable
 valid:
+  - mkdir -- -m777
+  - install -m 0600 -- -m777 dest
+  - mkdir -p 777
+  - chmod 600 777
+  - chmod -x 777
+  - install -m 0600 666 out
   - chmod 755 f
   - chmod 0644 f
   - chmod 700 d
@@ -11,6 +17,11 @@ valid:
   - mkdir -p -m 700 d
   - mkdir d
 invalid:
+  - LC_ALL=C chmod -R a+w tree
+  - chmod -- 0666 --reference=sample
+  - mkdir --mode=0777 tmpdir
+  - install -Dm666 src dest
+  - chmod "o+w" f
   - chmod 777 f
   - chmod 0666 f
   - chmod 1777 d

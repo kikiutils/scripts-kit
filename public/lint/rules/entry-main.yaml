@@ -8,4 +8,9 @@ rule:
   not:
     all:
       - has: {kind: function_definition, has: {field: name, regex: ^main$}}
-      - has: {pattern: main "$@", nthChild: {position: 1, reverse: true}}
+      - has:
+          kind: command
+          all:
+            - has: {field: name, regex: ^main$}
+            - has: {field: argument, regex: '^"\$(\{@\}|@)"$', nthChild: {position: 1, reverse: true}}
+          nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}

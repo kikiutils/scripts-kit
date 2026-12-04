@@ -1,5 +1,6 @@
 id: exit-trap-in-main
 valid:
+  - trap -p EXIT
   - |
     main() {
         trap 'rm -f -- "${f}"' EXIT

@@ -2,18 +2,54 @@ id: cleanup-requires-exit-trap
 language: bash
 severity: error
 message: "Registered cleanup only runs if main installs 'trap bk_cleanup_run EXIT'"
-ignores: ['**/libs/**/*.sh', 'public/**/*.sh']
+ignores: ['**/libs/**/*.{sh,bash}', 'public/**/*.{sh,bash}']
+utils:
+  registration:
+    kind: command
+    has: {field: name, regex: ^bk_(mktemp_dir|mktemp_file|cleanup_add_path|cleanup_add_fn)$}
+  pipeline-child:
+    inside: {kind: pipeline}
+    any:
+      - not: {nthChild: {position: 1, reverse: true}}
+      # With lastpipe enabled, Bash may run the final stage in the parent shell.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: command
+              all:
+                - has: {field: name, regex: ^shopt$}
+                - has: {regex: '^-[pqosu]*s[pqosu]*$'}
+                - has: {regex: ^lastpipe$}
+  shell-scope:
+    any: [{kind: subshell}, {kind: command_substitution}, {kind: process_substitution}, {matches: pipeline-child}]
+  cleanup-action:
+    regex: '^["'']?bk_cleanup_run["'']?$'
+    any:
+      - follows: {kind: command_name}
+      - follows: {regex: ^--$, follows: {kind: command_name}}
+  owns-cleanup:
+    has:
+      stopBy: {any: [{matches: shell-scope}, {kind: function_definition}]}
+      kind: command
+      all:
+        - has: {field: name, regex: ^trap$}
+        - has: {regex: '^["'']?(EXIT|0)["'']?$', follows: {stopBy: end, matches: cleanup-action}}
+      not: {follows: {stopBy: end, matches: registration}}
 rule:
-  kind: command
-  has: {field: name, regex: ^bk_(mktemp_dir|mktemp_file|cleanup_add_path|cleanup_add_fn)$}
-  not:
-    inside:
-      stopBy: end
-      kind: program
-      has:
-        stopBy: end
-        kind: command
-        all:
-          - has: {field: name, regex: ^trap$}
-          - has: {regex: ^bk_cleanup_run$}
-          - has: {regex: ^EXIT$}
+  matches: registration
+  any:
+    - matches: pipeline-child
+    - not:
+        inside:
+          stopBy: {matches: shell-scope}
+          any:
+            - all: [{matches: shell-scope}, {matches: owns-cleanup}]
+            - kind: program
+              has:
+                kind: function_definition
+                all:
+                  - has: {field: name, regex: ^main$}
+                  - has: {field: body, matches: owns-cleanup}

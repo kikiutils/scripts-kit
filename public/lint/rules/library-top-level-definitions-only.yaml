@@ -2,7 +2,7 @@ id: library-top-level-definitions-only
 language: bash
 severity: error
 message: Library top level may only define functions, constants and state, source dependencies, or guard against reloading
-files: ['**/libs/**/*.sh', 'public/**/*.sh']
+files: ['**/libs/**/*.{sh,bash}', 'public/**/*.{sh,bash}']
 ignores: ['**/libs/public/lint/**', 'public/lint/**']
 rule:
   inside: {kind: program}

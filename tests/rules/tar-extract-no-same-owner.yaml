@@ -5,6 +5,12 @@ valid:
   - tar -czf out.tgz xyz
   - tar -cf out.tar x
   - tar -tf a.tar
+  - |
+    tar -cfindex file
+  - |
+    tar -cf out.tar -- -xf
+  - |
+    tar -cf a.tar -- --extract
 invalid:
   - tar -xzf a.tgz
   - tar xf a.tgz
@@ -12,3 +18,9 @@ invalid:
   - tar -xf a.tar --no-same-permissions
   - tar --extract -f a.tar
   - tar -Jxvf a.txz -C d
+  - |
+    LC_ALL=C tar xzf a.tgz
+  - |
+    tar -C "$dir" -xf a.tar
+  - |
+    tar -xf a.tar -- --no-same-owner --no-same-permissions

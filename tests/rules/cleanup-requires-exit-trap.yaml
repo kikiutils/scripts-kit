@@ -1,12 +1,47 @@
 id: cleanup-requires-exit-trap
 valid:
   - |
+    build() { bk_mktemp_dir dir; }
+    main() {
+        trap 'bk_cleanup_run' 0
+        build
+    }
+  - |
+    main() (
+        trap bk_cleanup_run EXIT
+        bk_mktemp_dir dir
+    )
+  - |
     main() {
         local dir
         trap bk_cleanup_run EXIT
         bk_mktemp_dir dir
     }
+  - |
+    main() {
+        values | { trap -- bk_cleanup_run EXIT; bk_mktemp_file tmp; }
+    }
+  - |
+    main() {
+        shopt -s inherit_errexit lastpipe
+        trap bk_cleanup_run EXIT
+        values | while read -r v; do bk_mktemp_dir tmp; done
+    }
 invalid:
+  - |
+    main() {
+        bk_mktemp_file tmp
+        prepare
+        trap bk_cleanup_run EXIT
+    }
+  - |
+    unused() { trap bk_cleanup_run EXIT; }
+    main() { bk_mktemp_dir dir; }
+  - |
+    main() {
+        trap bk_cleanup_run EXIT
+        result="$(bk_mktemp_file tmp)"
+    }
   - |
     main() {
         local dir
@@ -16,4 +51,23 @@ invalid:
     main() {
         trap 'rm -rf -- "${d}"' EXIT
         bk_cleanup_add_fn stop_agent
+    }
+  - |
+    main() {
+        trap bk_cleanup_run EXIT
+        values | while read -r v; do bk_mktemp_dir tmp; done
+    }
+  - |
+    main() {
+        trap bk_cleanup_run EXIT
+        bk_mktemp_dir tmp | consume
+    }
+  - |
+    main() {
+        trap -p bk_cleanup_run EXIT
+        bk_mktemp_dir tmp
+    }
+  - |
+    main() {
+        { trap bk_cleanup_run EXIT; values; } | while read -r v; do bk_mktemp_dir tmp; done
     }

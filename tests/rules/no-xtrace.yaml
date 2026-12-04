@@ -1,12 +1,25 @@
 id: no-xtrace
 valid:
+  - shopt -qo xtrace
+  - shopt -uo xtrace
+  - set +o xtrace
   - set +x
   - set -euo pipefail
   - set -o pipefail
   - set -- -x
+  - |
+    set -u -- -x
+  - |
+    set data -x
 invalid:
+  - shopt -so xtrace
+  - shopt -s -o xtrace
   - set -x
   - set -euxo pipefail
   - set -xe
   - set -o xtrace
   - set -o errexit -o xtrace
+  - |
+    set -x -- rest
+  - |
+    set -o pipefail -x

@@ -5,7 +5,27 @@ valid:
   - date -u +%s
   - grep -E x f
   - readlink x
+  - |
+    if bk_is_os linux; then size=$(stat -c %s "$file"); fi
+  - |
+    if ready; then prepare; elif bk_is_os 'linux'; then date -d yesterday; fi
+  - |
+    if bk_is_os macos; then stat -f %z "$file"; else stat -c %s "$file"; fi
+  - |
+    if ! bk_is_os macos; then stat -c %s "$file"; fi
+  - |
+    if ! bk_is_os linux; then prepare; else stat -c %s "$file"; fi
+  - |
+    if ready; then prepare; elif bk_is_os macos; then fallback; else stat -c %s "$file"; fi
 invalid:
+  - |
+    if bk_is_os linux; then prepare; else stat -c %s "$file"; fi
+  - |
+    if bk_is_os macos; then stat -c %s "$file"; fi
+  - |
+    if bk_is_os linux || ready; then stat -c %s "$file"; fi
+  - |
+    if bk_is_os macos; ready; then prepare; else stat -c %s "$file"; fi
   - sed -i 's/a/b/' f
   - sed -Ei 's/a/b/' f
   - sed --in-place 's/a/b/' f

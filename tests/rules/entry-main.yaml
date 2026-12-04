@@ -17,6 +17,11 @@ valid:
   - |
     #!/bin/sh
     echo posix
+  - |
+    #!/usr/bin/env bash
+    main() { :; }
+    main "$@"
+    # vim: ft=sh
 invalid:
   - |
     #!/usr/bin/env bash
@@ -40,3 +45,7 @@ invalid:
     start() { :; }
 
     main "$@"
+  - |
+    #!/usr/bin/env bash
+    main() { :; }
+    main "$@" extra
