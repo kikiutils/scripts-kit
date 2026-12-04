@@ -54,7 +54,6 @@ main "$@"
 
 ### 檔案
 
-- 刪除含外部輸入或計算結果的路徑前，確認在預期 root 之下且非 root 本身。
 - 不可 partial update 的產物：同一 filesystem staging 後 `mv` 替換。
 - 以 root 寫入使用者指定的路徑前，確認實體路徑在預期 root 下且不經 symlink；系統檔明確設 owner 與 mode。
 - `bk_require_under` 只檢查當下狀態，擋不住檢查後被換掉的路徑：其他使用者可寫的位置不以 root 寫入。
