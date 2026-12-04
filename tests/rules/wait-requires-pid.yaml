@@ -1,0 +1,13 @@
+id: wait-requires-pid
+valid:
+  - wait "${pid}"
+  - wait -n
+  - wait "${pids[@]}"
+  - if ! wait "${pid}"; then status=1; fi
+invalid:
+  - wait
+  - wait || true
+  - |
+    a &
+    b &
+    wait

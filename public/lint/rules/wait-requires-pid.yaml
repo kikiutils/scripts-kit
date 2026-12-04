@@ -1,0 +1,8 @@
+id: wait-requires-pid
+language: bash
+severity: error
+message: A bare wait always returns 0 and discards job failures; wait on each PID (or use wait -n) and check its status
+rule:
+  kind: command
+  has: {field: name, regex: ^wait$}
+  not: {has: {regex: ., not: {kind: command_name}}}
