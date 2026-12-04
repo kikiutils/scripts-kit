@@ -1,0 +1,9 @@
+id: no-apt-key
+valid:
+  - install -m 0644 "${tmp}/x.gpg" /etc/apt/keyrings/x.gpg
+  - echo apt-key
+invalid:
+  - apt-key add "${tmp}/x.asc"
+  - apt-key adv --keyserver x --recv-keys y
+  - install -m 0644 a /etc/apt/trusted.gpg.d/x.gpg
+  - gpg --dearmor -o "/etc/apt/trusted.gpg.d/${name}.gpg" a
