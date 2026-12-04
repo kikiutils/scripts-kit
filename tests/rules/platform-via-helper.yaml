@@ -1,0 +1,19 @@
+id: platform-via-helper
+valid:
+  - target="$(readlink -- "${link}")"
+  - command git status
+  - type bk_info
+  - bk_has_cmd jq
+  - '[[ -s "/boot/vmlinuz-$(uname -r)" ]]'
+  - kache_path="$(command -v kache)"
+invalid:
+  - readlink -f -- "${p}"
+  - readlink --canonicalize "${p}"
+  - realpath -m "${p}"
+  - uname -m
+  - uname
+  - os="$(uname -s)"
+  - command -v jq >/dev/null
+  - if ! command -v rsync >/dev/null; then exit 1; fi
+  - which jq
+  - type -P jq
