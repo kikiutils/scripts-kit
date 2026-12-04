@@ -1,0 +1,19 @@
+id: cleanup-requires-exit-trap
+language: bash
+severity: error
+message: "Registered cleanup only runs if main installs 'trap bk_cleanup_run EXIT'"
+ignores: ['**/libs/**/*.sh', 'public/**/*.sh']
+rule:
+  kind: command
+  has: {field: name, regex: ^bk_(mktemp_dir|mktemp_file|cleanup_add_path|cleanup_add_fn)$}
+  not:
+    inside:
+      stopBy: end
+      kind: program
+      has:
+        stopBy: end
+        kind: command
+        all:
+          - has: {field: name, regex: ^trap$}
+          - has: {regex: ^bk_cleanup_run$}
+          - has: {regex: ^EXIT$}

@@ -1,0 +1,19 @@
+id: cleanup-requires-exit-trap
+valid:
+  - |
+    main() {
+        local dir
+        trap bk_cleanup_run EXIT
+        bk_mktemp_dir dir
+    }
+invalid:
+  - |
+    main() {
+        local dir
+        bk_mktemp_dir dir
+    }
+  - |
+    main() {
+        trap 'rm -rf -- "${d}"' EXIT
+        bk_cleanup_add_fn stop_agent
+    }
