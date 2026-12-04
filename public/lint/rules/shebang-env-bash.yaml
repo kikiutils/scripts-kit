@@ -1,0 +1,9 @@
+id: shebang-env-bash
+language: bash
+severity: error
+message: Use '#!/usr/bin/env bash'; /bin/bash on macOS is Bash 3.2
+rule:
+  kind: comment
+  nthChild: 1
+  regex: ^#!.*\bbash\b
+  not: {regex: ^#!/usr/bin/env bash$}
