@@ -1,0 +1,20 @@
+id: background-job-requires-wait
+valid:
+  - |
+    main() {
+        trap 'kill -TERM "${pid}" 2>/dev/null; wait "${pid}"' TERM INT HUP
+        worker &
+        pid=$!
+        wait "${pid}"
+    }
+  - |
+    a && b
+invalid:
+  - |
+    worker &
+  - |
+    worker &
+    wait
+  - |
+    trap 'kill "${pid}"' TERM
+    (cd x && run) &

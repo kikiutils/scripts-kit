@@ -1,0 +1,23 @@
+id: background-job-requires-wait
+language: bash
+severity: error
+message: Background jobs need a TERM/INT/HUP trap that forwards the signal and a wait on each PID, or they outlive the script as orphans and their failures go unnoticed
+utils:
+  waits:
+    kind: command
+    has: {field: name, regex: ^wait$}
+  forwards-signals:
+    kind: command
+    all:
+      - has: {field: name, regex: ^trap$}
+      - has: {regex: ^(SIG)?(TERM|INT|HUP)$}
+rule:
+  any: [{kind: command}, {kind: pipeline}, {kind: list}, {kind: subshell}, {kind: redirected_statement}, {kind: compound_statement}]
+  precedes: {regex: ^&$}
+  not:
+    inside:
+      stopBy: end
+      kind: program
+      all:
+        - has: {stopBy: end, matches: waits}
+        - has: {stopBy: end, matches: forwards-signals}
