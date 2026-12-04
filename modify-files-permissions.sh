@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 
+# TODO: Stream paths and batch chmod calls. With 26,000 individually ignored files,
+# the exclusion arguments exceeded ARG_MAX on Linux and find could not start.
+
 set -euo pipefail
 shopt -s inherit_errexit
 
 # Standalone with its own logging: copied unchanged into every repo, including repos without bash-kit.
-SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly SCRIPT_DIR
+script_parent="${BASH_SOURCE[0]%"${BASH_SOURCE[0]##*/}"}"
+SCRIPT_DIR="$(CDPATH='' cd -P -- "${script_parent:-.}" && pwd && printf .)"
+readonly SCRIPT_DIR="${SCRIPT_DIR%$'\n.'}"
+unset script_parent
 
 # Constants/Variables
 
@@ -21,23 +26,25 @@ readonly CUSTOM_IGNORED_PATHS=(
 )
 
 # Global because the EXIT trap runs after main's locals are gone.
-IGNORED_PATHS_FILE=''
+PATH_LIST_FILE=''
 
 # Functions
 log_error() {
     printf '[modify-files-permissions] ERROR: %s\n' "$*" >&2
 }
 
-# Prints a find -path pattern that matches the literal path.
+# Use an output variable because a filename can end in a newline.
 find_path_pattern() {
-    local pattern="${1#./}"
+    local -n result="$1"
+    local literal="${2#./}"
 
-    pattern="${pattern%/}"
-    pattern="${pattern//\\/\\\\}"
-    pattern="${pattern//\*/\\*}"
-    pattern="${pattern//\?/\\?}"
-    pattern="${pattern//\[/\\[}"
-    printf './%s\n' "${pattern}"
+    literal="${literal%/}"
+    literal="${literal//\\/\\\\}"
+    literal="${literal//\*/\\*}"
+    literal="${literal//\?/\\?}"
+    literal="${literal//\[/\\[}"
+    # shellcheck disable=SC2034 # result is a nameref to the caller's variable.
+    result="./${literal}"
 }
 
 # Run
@@ -46,8 +53,9 @@ main() {
     local mode
     local path
     local pattern
-    local git_ignored_paths=()
-    local prune_args=(-path './.git')
+    local status=0
+    local excluded_paths=()
+    local prune_args=(-name .git)
     local permission_args=()
 
     cd -- "${SCRIPT_DIR}"
@@ -65,17 +73,33 @@ main() {
             return 1
         fi
 
-        pattern="$(find_path_pattern "${path}")"
+        find_path_pattern pattern "${path}"
         permission_args+=(\( -type f -path "${pattern}" -exec chmod "${mode}" {} + \) -o)
     done
 
-    IGNORED_PATHS_FILE="$(mktemp)"
-    trap 'rm -f -- "${IGNORED_PATHS_FILE}"' EXIT
-    git ls-files --others --ignored --exclude-standard --directory -z >"${IGNORED_PATHS_FILE}"
-    mapfile -d '' -t git_ignored_paths <"${IGNORED_PATHS_FILE}"
+    PATH_LIST_FILE="$(mktemp)"
+    trap 'rm -f -- "${PATH_LIST_FILE}"' EXIT
+    git ls-files --others --ignored --exclude-standard --directory -z >"${PATH_LIST_FILE}"
+    mapfile -d '' -t excluded_paths <"${PATH_LIST_FILE}"
+    if ((${#excluded_paths[@]})); then
+        # Git also lists an unignored directory when all its files are ignored.
+        printf './%s\0' "${excluded_paths[@]%/}" | git check-ignore -z --stdin >"${PATH_LIST_FILE}" || status=$?
+        if ((status > 1)); then
+            return "${status}"
+        fi
+        mapfile -d '' -t excluded_paths <"${PATH_LIST_FILE}"
+    fi
 
-    for path in "${git_ignored_paths[@]}" "${CUSTOM_IGNORED_PATHS[@]}"; do
-        pattern="$(find_path_pattern "${path}")"
+    # Git lists a submodule or an untracked checkout as a single path.
+    git ls-files --cached --others --exclude-standard -z >"${PATH_LIST_FILE}"
+    while IFS= read -r -d '' path; do
+        if [[ -e "${path%/}/.git" ]]; then
+            excluded_paths+=("${path}")
+        fi
+    done <"${PATH_LIST_FILE}"
+
+    for path in "${excluded_paths[@]}" "${CUSTOM_IGNORED_PATHS[@]}"; do
+        find_path_pattern pattern "${path}"
         prune_args+=(-o -path "${pattern}")
     done
 

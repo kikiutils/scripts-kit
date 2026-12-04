@@ -4,8 +4,11 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 # Standalone with its own logging so it can lint repositories before the shared library exists.
-SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly SCRIPT_DIR
+script_parent="${BASH_SOURCE[0]%"${BASH_SOURCE[0]##*/}"}"
+# Keep a marker after pwd's delimiter so a directory name can end in a newline.
+SCRIPT_DIR="$(CDPATH='' cd -P -- "${script_parent:-.}" && pwd && printf .)"
+readonly SCRIPT_DIR="${SCRIPT_DIR%$'\n.'}"
+unset script_parent
 
 # Constants/Variables
 # Global because the EXIT trap runs after main's locals are gone.
@@ -33,11 +36,12 @@ list_shell_files() {
 # Run
 main() {
     local repo_root
+    local base
     local files=()
     local status=0
 
-    repo_root="$(git rev-parse --show-toplevel)"
-    cd -- "${repo_root}"
+    repo_root="$(git rev-parse --show-toplevel && printf .)"
+    cd -- "${repo_root%$'\n.'}"
 
     LIST_FILE="$(mktemp)"
     trap 'rm -f -- "${LIST_FILE}"' EXIT
@@ -54,7 +58,9 @@ main() {
     fi
 
     log 'Checking whitespace...'
-    git diff --check HEAD -- || status=1
+    # A repository without a first commit is compared against Git's empty tree.
+    base="$(git rev-parse --verify -q HEAD || git hash-object -t tree --stdin </dev/null)"
+    git diff --check "${base}" -- || status=1
 
     if ((status != 0)); then
         log 'Shell checks failed'

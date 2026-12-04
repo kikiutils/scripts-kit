@@ -14,8 +14,10 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly SCRIPT_DIR
+script_parent="${BASH_SOURCE[0]%"${BASH_SOURCE[0]##*/}"}"
+SCRIPT_DIR="$(CDPATH='' cd -P -- "${script_parent:-.}" && pwd && printf .)"
+readonly SCRIPT_DIR="${SCRIPT_DIR%$'\n.'}"
+unset script_parent
 source "${SCRIPT_DIR}/libs/public/common.sh"
 
 # Constants/Variables
