@@ -39,8 +39,9 @@ _bk_resolve_path() {
                 return 1
             fi
 
-            target="$(readlink "${current}" && printf .)" || return
-            target="${target%$'\n.'}"
+            # BSD readlink omits its newline when the target already ends in one; -n is unambiguous on both.
+            target="$(readlink -n -- "${current}" && printf .)" || return
+            target="${target%.}"
             if [[ "${target}" == /* ]]; then
                 current="${target}"
             else

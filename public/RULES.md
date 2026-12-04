@@ -4,7 +4,7 @@
 
 ### 結構
 
-- Bash ≥ 4.4。
+- Bash ≥ 5.1（Ubuntu 22.04、Debian 11、RHEL 9 以上；macOS 用 Homebrew bash）。
 - 腳本放 `scripts/<用途>/`，單一平台由路徑或檔名表明；repo helper 放 `scripts/libs/*.sh`；封裝模板 `packaging/`，產物 `dist/`，cache／工具集中於單一 `.build/`、`.cache/` 或 `.tool/`。
 - 執行時取得到 `<kit>` 就 source，不重寫其功能；取不到才獨立（自訂最小 logging，註明原因）。POSIX `sh` 用 `.`。
 
