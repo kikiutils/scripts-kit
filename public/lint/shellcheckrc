@@ -1,5 +1,5 @@
 # Resolve `source "${SCRIPT_DIR}/..."` relative to each script.
-source-path=SCRIPT_DIR
+source-path=SCRIPTDIR
 external-sources=true
 enable=check-extra-masked-returns
 enable=deprecate-which
