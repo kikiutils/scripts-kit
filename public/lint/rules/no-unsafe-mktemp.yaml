@@ -1,0 +1,11 @@
+id: no-unsafe-mktemp
+language: bash
+severity: error
+message: mktemp -u and tempfile only return a name, so another process can claim the path first; let mktemp create the file or directory
+rule:
+  kind: command
+  any:
+    - has: {field: name, regex: ^tempfile$}
+    - all:
+        - has: {field: name, regex: ^mktemp$}
+        - has: {regex: '^(-[A-Za-z]*u[A-Za-z]*|--dry-run)$'}
