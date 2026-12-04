@@ -1,0 +1,14 @@
+id: no-json-text-parsing
+language: bash
+severity: error
+message: Parse JSON with jq; text tools break on formatting, escaping and nesting
+rule:
+  kind: command
+  any:
+    - all:
+        - has: {field: name, regex: ^(e|f)?grep$|^sed$|^g?awk$}
+        - has: {regex: '\\?"[A-Za-z_][A-Za-z0-9_.-]*\\?"\s*:'}
+    # `cut -d '"'` extracts quoted JSON values.
+    - all:
+        - has: {field: name, regex: ^cut$}
+        - has: {regex: ^(-d)?('"'|\\")$}
