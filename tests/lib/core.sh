@@ -5,13 +5,15 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly SCRIPT_DIR
+script_parent="${BASH_SOURCE[0]%"${BASH_SOURCE[0]##*/}"}"
+SCRIPT_DIR="$(CDPATH='' cd -P -- "${script_parent:-.}" && pwd && printf .)"
+readonly SCRIPT_DIR="${SCRIPT_DIR%$'\n.'}"
+unset script_parent
 source "${SCRIPT_DIR}/../../public/common.sh"
 
 # Functions
 assert_eq() {
-    if [[ "$1" != "$2" ]]; then
+    if test "$1" != "$2"; then
         bk_die "Expected '$1', got '$2'"
     fi
 }
@@ -32,6 +34,14 @@ assert_present() {
     if ! bk_path_exists "$1"; then
         bk_die "Expected path to exist: $1"
     fi
+}
+
+# Fixtures are also used as symlink targets and after changing directories.
+make_fixture_dir() {
+    local -n fixture_dir="$1"
+
+    bk_mktemp_dir "$1"
+    fixture_dir="$(CDPATH='' cd -P -- "${fixture_dir}" && pwd -P)"
 }
 
 test_log_goes_to_stderr() {
@@ -60,16 +70,35 @@ test_die_exit_codes() {
     status=0
     (bk_die_usage 'Bad option') 2>/dev/null || status=$?
     assert_eq 2 "${status}"
+    status=0
+    # shellcheck disable=SC2016
+    "${BASH}" -ec 'source "$1"; bk_die_usage "Missing value" 2>&-' _ "${BK_DIR}/common.sh" || status=$?
+    assert_eq 2 "${status}"
 }
 
 test_require_cmd_lists_all_missing() {
+    local dir
     local output
     local status=0
 
-    output="$(bk_require_cmd bash bk-missing-a bk-missing-b 2>&1)" || status=$?
+    output="$(IFS=: bk_require_cmd bash bk-missing-a bk-missing-b 2>&1)" || status=$?
     assert_eq 1 "${status}"
     assert_contains 'bk-missing-a bk-missing-b' "${output}"
     bk_require_cmd bash
+    make_fixture_dir dir
+    cd -- "${dir}"
+    touch probe
+    if PATH=. bk_has_cmd probe; then
+        bk_die 'Found a non-executable command'
+    fi
+    chmod 700 probe
+    (
+        PATH=".:${PATH}"
+        bk_require_cmd probe bk_info printf
+        hash -p ./removed probe
+        shopt -s checkhash
+        bk_require_cmd probe
+    )
 }
 
 test_os_mapping() {
@@ -101,6 +130,9 @@ test_platform_pick_and_require() {
     os="$(bk_os)"
     arch="$(bk_arch)"
     assert_eq 'b=c' "$(bk_platform_pick "none:none=a" "${os}:${arch}=b=c")"
+    if bk_platform_pick "${os}:${arch}=selected" >&- 2>/dev/null; then
+        bk_die 'Platform selection succeeded with stdout closed'
+    fi
     bk_platform_pick none:none=a 2>/dev/null || status=$?
     assert_eq 1 "${status}"
     bk_require_platform none:none "${os}:*"
@@ -156,13 +188,16 @@ test_cpu_count() {
 
     assert_eq 1 "$(bk_cpu_count --max 1)"
     assert_eq 1 "$(IFS=, bk_cpu_count --max 01)"
+    assert_eq "${count}" "$(bk_cpu_count --max 18446744073709551615)"
+    if bk_cpu_count --max 00 2>/dev/null || bk_cpu_count --max invalid 2>/dev/null; then
+        bk_die 'Expected an invalid CPU limit to fail'
+    fi
 }
 
 test_realpath() {
     local dir
 
-    bk_mktemp_dir dir
-    dir="$(bk_realpath "${dir}")"
+    make_fixture_dir dir
     mkdir -p "${dir}/real/sub"
     ln -s real "${dir}/relative-link"
     ln -s "${dir}/real" "${dir}/absolute-link"
@@ -171,6 +206,10 @@ test_realpath() {
     ln -s loop-a "${dir}/loop-b"
     mkdir -- "${dir}/"$'line\n'
     ln -s $'line\n' "${dir}/multiline-link"
+    touch "${dir}/file"
+    if bk_realpath "${dir}/file/" 2>/dev/null || bk_realpath "${dir}/file/child" 2>/dev/null; then
+        bk_die 'A regular file cannot be used as a directory'
+    fi
 
     assert_eq "${dir}/"$'line\n/file' "$(bk_realpath "${dir}/multiline-link/file")"
     assert_eq "${dir}/real/sub" "$(bk_realpath "${dir}/relative-link/sub")"
@@ -179,6 +218,9 @@ test_realpath() {
     assert_eq "${dir}/real" "$(bk_realpath "${dir}/real/sub/..")"
     assert_eq "${dir}/real" "$(bk_realpath "${dir}/real/")"
     assert_eq '/' "$(bk_realpath /)"
+    if bk_realpath '' 2>/dev/null; then
+        bk_die 'An empty path resolved successfully'
+    fi
     assert_eq "${dir}/real" "$(cd -- "${dir}" && bk_realpath real)"
     if bk_realpath "${dir}/missing/.." 2>/dev/null; then
         bk_die "'..' below a missing directory must fail"
@@ -192,7 +234,7 @@ test_realpath() {
 test_is_under() {
     local dir
 
-    bk_mktemp_dir dir
+    make_fixture_dir dir
     mkdir -p "${dir}/root/sub" "${dir}/outside" "${dir}/root-sibling"
     ln -s "${dir}/outside" "${dir}/root/escape"
 
@@ -219,11 +261,19 @@ test_require_under() {
     local dir
     local status=0
 
-    bk_mktemp_dir dir
+    make_fixture_dir dir
     mkdir -p "${dir}/root/real"
     ln -s "${dir}/root/real" "${dir}/root/link"
 
     bk_require_under "${dir}/root" "${dir}/root/real/new" --no-symlink
+    (
+        cd -- "${dir}/root"
+        bk_require_under . real/new --no-symlink
+        if (bk_require_under '' real/new --no-symlink) 2>/dev/null; then
+            bk_die 'An empty root accepted a relative path'
+        fi
+        bk_require_under ./real/ "${dir}/root//real/./new" --no-symlink
+    )
     # Root / must not collapse into an empty prefix.
     bk_require_under / "${dir}/root/real/new"
     bk_require_under "${dir}/root" "${dir}/root/link/new"
@@ -240,7 +290,7 @@ test_require_under() {
 test_rm_under_removes_targets() {
     local dir
 
-    bk_mktemp_dir dir
+    make_fixture_dir dir
     mkdir -p "${dir}/root/a/b" "${dir}/root/c" "${dir}/outside"
     touch "${dir}/outside/keep" "${dir}/root/-dash"
     ln -s "${dir}/outside" "${dir}/root/link"
@@ -260,13 +310,14 @@ test_rm_under_refuses_unsafe_targets() {
     local dir
     local target
 
-    bk_mktemp_dir dir
+    make_fixture_dir dir
     mkdir -p "${dir}/root/a" "${dir}/outside"
+    touch "${dir}/root/file"
     touch "${dir}/outside/keep"
     ln -s "${dir}/outside" "${dir}/root/link"
 
     for target in "${dir}/root" "${dir}/root/" "${dir}/root/a/.." "${dir}/root/." "${dir}/outside/keep" \
-        "${dir}/root/link/keep" "${dir}/root/../outside"; do
+        "${dir}/root/link/keep" "${dir}/root/../outside" "${dir}/root/file/child"; do
         if bk_rm_under "${dir}/root" "${dir}/root/a" "${target}" 2>/dev/null; then
             bk_die "Removal must be refused: ${target}"
         fi
@@ -290,7 +341,7 @@ test_cleanup_runs_in_reverse_and_keeps_status() {
     local output
     local status=0
 
-    bk_mktemp_dir dir
+    make_fixture_dir dir
     mkdir -- "${dir}/other"
     touch "${dir}/other/registered"
     ln -s . "${dir}/current"
@@ -301,7 +352,14 @@ test_cleanup_runs_in_reverse_and_keeps_status() {
         source "$1"
         first() { printf "first\n"; }
         second() { printf "second\n"; }
-        failing() { return 1; }
+        late() { printf "late\n"; }
+        failing() {
+            local file
+            bk_mktemp_file file .
+            printf "%s\n" "${file}" >created-at-exit
+            bk_cleanup_add_fn late
+            return 1
+        }
         trap bk_cleanup_run EXIT
         bk_cleanup_add_fn first
         bk_cleanup_add_fn failing
@@ -309,19 +367,38 @@ test_cleanup_runs_in_reverse_and_keeps_status() {
         cd -- "$2/current"
         bk_cleanup_add_path registered
         touch registered
+        ln -s other/registered registered-link
+        bk_cleanup_add_path registered-link
         bk_mktemp_file args .
         printf "%s\n" "${args}" >created
+        bk_mktemp_file via_link "$2/current"
+        printf "%s\n" "${via_link##*/}" >created-via-link
+        touch "other/${via_link##*/}"
+        (
+            trap bk_cleanup_run EXIT
+            bk_mktemp_file child .
+            printf "%s\n" "${child}" >child-path
+            bk_cleanup_run
+            [[ ! -e "${child}" ]]
+            touch "${child}"
+        )
+        [[ -e "${args}" && -e "$(<child-path)" ]]
         unlink "$2/current"
         ln -s other "$2/current"
         [[ "$(bk_realpath registered)" -ef registered ]]
         cd -- "$2/other"
+        exec 2>&-
         exit 7
     ' _ "${SCRIPT_DIR}/../../public/common.sh" "${dir}" 2>/dev/null)" || status=$?
 
     assert_eq 7 "${status}"
-    assert_eq $'second\nfirst' "${output}"
+    assert_eq $'second\nlate\nfirst' "${output}"
+    assert_missing "${dir}/other/$(<"${dir}/other/created-at-exit")"
     assert_missing "${dir}/registered"
+    assert_missing "${dir}/registered-link"
     assert_missing "${dir}/$(<"${dir}/created")"
+    assert_missing "${dir}/$(<"${dir}/created-via-link")"
+    assert_present "${dir}/other/$(<"${dir}/created-via-link")"
     assert_present "${dir}/other/registered"
 }
 
@@ -330,22 +407,27 @@ test_mktemp_modes_and_parent() {
     local file
     local nested
 
-    bk_mktemp_dir dir
+    umask 0377
+    make_fixture_dir dir
+    assert_eq "${dir}" "$(find "${dir}" -maxdepth 0 -perm 700)"
     bk_mktemp_file file "${dir}"
+    chmod -- g+s "${dir}"
     bk_mktemp_dir nested "${dir}/"
     assert_eq "${dir}" "${file%/*}"
     assert_eq "${dir}" "${nested%/*}"
     assert_present "${file}"
-    assert_eq "${dir}" "$(find "${dir}" -maxdepth 0 -perm 700)"
+    assert_eq "${nested}" "$(find "${nested}" -maxdepth 0 -perm 700)"
     assert_eq "${file}" "$(find "${file}" -perm 600)"
+    assert_eq 0377 "$(umask)"
 }
 
 test_require_env() {
     local output
     local status=0
 
+    unset BK_UNSET
     BK_SET=x bk_require_env BK_SET
-    output="$(BK_EMPTY='' bk_require_env BK_EMPTY BK_UNSET 2>&1)" || status=$?
+    output="$(IFS=: BK_EMPTY='' bk_require_env BK_EMPTY BK_UNSET 2>&1)" || status=$?
     assert_eq 1 "${status}"
     assert_contains 'BK_EMPTY BK_UNSET' "${output}"
     status=0
@@ -357,6 +439,8 @@ test_require_env() {
 test_env_bool() {
     local value
     local status
+
+    unset BK_UNSET_FLAG
 
     for value in 1 true TRUE Yes on; do
         BK_FLAG="${value}" bk_env_bool BK_FLAG

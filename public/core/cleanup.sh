@@ -5,32 +5,49 @@ _BK_CLEANUP=()
 
 # Register from the main shell, not inside $(...), or the entry is lost with the subshell.
 bk_cleanup_add_path() {
+    local parent
     local path="$1"
 
     if [[ -n "${path}" ]]; then
-        _bk_anchor_path path || return
-        _BK_CLEANUP+=("path:${path}")
+        while [[ "${path}" == ?*/ ]]; do
+            path="${path%/}"
+        done
+        if [[ "${path}" != */* ]]; then
+            path="./${path}"
+        fi
+        # Pin the parent at registration so switching a directory symlink cannot redirect cleanup.
+        _bk_resolve_path parent "${path%/*}/" || return
+        _BK_CLEANUP+=("${BASHPID}:path:${parent%/}/${path##*/}")
     fi
 }
 
 # Usage: bk_cleanup_add_fn FUNCTION  (called without arguments)
 bk_cleanup_add_fn() {
-    _BK_CLEANUP+=("fn:$1")
+    _BK_CLEANUP+=("${BASHPID}:fn:$1")
 }
 
 # EXIT handler installed by main: trap bk_cleanup_run EXIT
-# Runs entries in reverse order; a failing entry only warns.
+# Callbacks run in the registering shell so they can wait for its children. They must return to continue cleanup.
 bk_cleanup_run() {
     local _bk_status=$?
     local _bk_entry
-    local _bk_i
+    local _bk_entries=()
 
-    for ((_bk_i = ${#_BK_CLEANUP[@]} - 1; _bk_i >= 0; _bk_i--)); do
-        _bk_entry="${_BK_CLEANUP[_bk_i]}"
+    while ((${#_bk_entries[@]} || ${#_BK_CLEANUP[@]})); do
+        # A callback can register more work or explicitly drain its own registrations.
+        _bk_entries+=("${_BK_CLEANUP[@]}")
+        _BK_CLEANUP=()
+        _bk_entry="${_bk_entries[-1]}"
+        unset '_bk_entries[-1]'
+        # A subshell inherits the registry, including resources its parent still needs.
+        if [[ "${_bk_entry%%:*}" != "${BASHPID}" ]]; then
+            break
+        fi
+        _bk_entry="${_bk_entry#*:}"
         case "${_bk_entry}" in
-        path:*) rm -rf -- "${_bk_entry#path:}" || bk_warn "Failed to remove: ${_bk_entry#path:}" ;;
-        fn:*) "${_bk_entry#fn:}" || bk_warn "Cleanup failed: ${_bk_entry#fn:}" ;;
-        esac
+        path:*) rm -rf -- "${_bk_entry#path:}" || (bk_warn "Failed to remove: ${_bk_entry#path:}") ;;
+        fn:*) "${_bk_entry#fn:}" || (bk_warn "Cleanup failed: ${_bk_entry#fn:}") ;;
+        esac || continue
     done
 
     return "${_bk_status}"
@@ -46,8 +63,12 @@ bk_mktemp_dir() {
         _bk_args+=("${2%/}/tmp.XXXXXXXXXX")
     fi
 
-    _bk_ref_dir="$(mktemp "${_bk_args[@]}")" || return
-    bk_cleanup_add_path "${_bk_ref_dir}"
+    _bk_ref_dir="$(umask 077 && mktemp "${_bk_args[@]}")" || return
+    bk_cleanup_add_path "${_bk_ref_dir}" || return
+    # New directories can inherit setgid even with an owner-only creation mode.
+    if [[ -g "${_bk_ref_dir}" ]]; then
+        chmod -- g-s "${_bk_ref_dir}"
+    fi
 }
 
 # Usage: bk_mktemp_file OUT_VAR [PARENT]
@@ -60,6 +81,6 @@ bk_mktemp_file() {
         _bk_args+=("${2%/}/tmp.XXXXXXXXXX")
     fi
 
-    _bk_ref_file="$(mktemp "${_bk_args[@]}")" || return
+    _bk_ref_file="$(umask 077 && mktemp "${_bk_args[@]}")" || return
     bk_cleanup_add_path "${_bk_ref_file}"
 }

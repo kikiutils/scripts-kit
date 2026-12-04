@@ -43,7 +43,7 @@ bk_platform_pick() {
     for entry in "$@"; do
         if [[ "${entry%%=*}" == "${os}:${arch}" ]]; then
             printf '%s\n' "${entry#*=}"
-            return 0
+            return
         fi
     done
 
@@ -176,12 +176,15 @@ bk_cpu_count() {
     fi
 
     if [[ "${1:-}" == '--max' ]]; then
-        if [[ ! "${2:-}" =~ ^[0-9]+$ ]] || ((10#$2 < 1)); then
+        limit="${2:-}"
+        limit="${limit#"${limit%%[!0]*}"}"
+        if [[ -z "${limit}" || "${limit}" == *[!0-9]* ]]; then
             bk_error '--max requires a positive CPU count'
             return 1
         fi
-        if ((count > 10#$2)); then
-            count=$((10#$2))
+        # A longer decimal cap cannot reduce count and may overflow Bash arithmetic.
+        if ((${#limit} <= ${#count} && limit < count)); then
+            count="${limit}"
         fi
     fi
 

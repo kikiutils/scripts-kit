@@ -5,6 +5,10 @@ _bk_anchor_path() {
     local -n _bk_ref_anchor="$1"
     local dir
 
+    if [[ -z "${_bk_ref_anchor}" ]]; then
+        bk_error 'Cannot resolve an empty path'
+        return 1
+    fi
     if [[ "${_bk_ref_anchor}" != /* ]]; then
         dir="$(env pwd -P && printf .)" || return
         dir="${dir%$'\n.'}"
@@ -20,11 +24,13 @@ _bk_resolve_path() {
     local suffix=''
     local target
     local hops=0
+    local needs_directory=0
 
     _bk_anchor_path current || return
 
     while :; do
         while [[ "${current}" == ?*/ ]]; do
+            needs_directory=1
             current="${current%/}"
         done
         if [[ -L "${current}" ]]; then
@@ -57,11 +63,12 @@ _bk_resolve_path() {
         fi
 
         base="${current##*/}"
-        if [[ "${base}" == '.' || "${base}" == '..' ]]; then
+        if [[ "${base}" == '.' || "${base}" == '..' || ("${needs_directory}" == 1 && -e "${current}") ]]; then
             bk_error "Cannot resolve path: $2"
             return 1
         fi
         suffix="/${base}${suffix}"
+        needs_directory=1
         current="${current%/*}"
         current="${current:-/}"
     done
@@ -90,6 +97,19 @@ bk_is_under() {
     _bk_is_below "${root}" "${path}"
 }
 
+# Compare path spellings without erasing symlinks or parent traversals.
+_bk_lexical_path() {
+    local -n _bk_ref_lexical="$1"
+
+    _bk_anchor_path "$1" || return
+    _bk_ref_lexical+='/'
+    while [[ "${_bk_ref_lexical}" == *'//'* || "${_bk_ref_lexical}" == *'/./'* ]]; do
+        _bk_ref_lexical="${_bk_ref_lexical//\/\//\/}"
+        _bk_ref_lexical="${_bk_ref_lexical//\/.\//\/}"
+    done
+    _bk_ref_lexical="${_bk_ref_lexical%/}"
+}
+
 # Usage: bk_require_under ROOT PATH [--no-symlink]
 # --no-symlink also rejects symlinks in every component of PATH below ROOT.
 bk_require_under() {
@@ -105,11 +125,10 @@ bk_require_under() {
         return 0
     fi
 
-    while [[ "${root}" == */ ]]; do
-        root="${root%/}"
-    done
-    if ! _bk_is_below "${root}" "${path}"; then
-        bk_die "Path must be given below ${root}: ${path}"
+    _bk_lexical_path root || bk_die "Cannot resolve path: $1"
+    _bk_lexical_path current || bk_die "Cannot resolve path: ${path}"
+    if ! _bk_is_below "${root}" "${current}"; then
+        bk_die "Path must be given below $1: ${path}"
     fi
 
     while [[ "${current}" != "${root}" ]]; do
@@ -158,7 +177,7 @@ bk_rm_under() {
         fi
 
         parent="${path%/*}"
-        _bk_resolve_path parent "${parent:-/}" || return
+        _bk_resolve_path parent "${parent}/" || return
         path="${parent%/}/${base}"
         if ! _bk_is_below "${real_root}" "${path}"; then
             bk_error "Refusing to remove path not below ${real_root}: ${path}"

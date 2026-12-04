@@ -41,12 +41,14 @@ bk_error() {
 
 # Usage: bk_die MSG [CODE=1]
 bk_die() {
-    bk_error "$1"
-    exit "${2:-1}"
+    local code="${2:-1}"
+
+    # A closed stderr or SIGPIPE while reporting the error must preserve its exit code.
+    (bk_error "$1") || exit "${code}"
+    exit "${code}"
 }
 
 # For scripts that accept arguments and provide --help.
 bk_die_usage() {
-    bk_error "$1 (run with --help for usage)"
-    exit 2
+    bk_die "$1 (run with --help for usage)" 2
 }

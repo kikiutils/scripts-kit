@@ -12,6 +12,7 @@ bk_require_env() {
     done
 
     if ((${#_bk_missing[@]} > 0)); then
+        local IFS=' '
         bk_die "Missing required environment variables: ${_bk_missing[*]}"
     fi
 }
