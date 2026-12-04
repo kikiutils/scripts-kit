@@ -41,6 +41,7 @@ main "$@"
 
 - 在條件式（`if`、`!`、`&&`、`||`）中呼叫的函式內 `set -e` 失效：可失敗步驟顯式 `|| return`。
 - 路徑可能以 `-` 開頭：目標平台都支援才用 `--`，否則加 `./`。
+- 可失敗指令不放 process substitution（`< <(cmd)`，失敗被忽略）：先寫入 `mktemp` 檔或賦值。
 - 解析指令輸出設 `LC_ALL=C`。
 
 ### 流程
@@ -55,11 +56,11 @@ main "$@"
 
 - 刪除含外部輸入或計算結果的路徑前，確認在預期 root 之下且非 root 本身。
 - 不可 partial update 的產物：同一 filesystem staging 後 `mv` 替換。
-- 以 root 寫入使用者可寫位置前，確認實體路徑在預期 root 下且不經 symlink；系統檔明確設 owner。
+- 以 root 寫入使用者可寫位置前，確認實體路徑在預期 root 下且不經 symlink；系統檔明確設 owner 與 mode。
 
 ### 外部內容
 
-- 下載驗證後才用：pin 版本，驗上游 SHA-256 或 signature。Git branch 記錄實際 commit。
+- 下載到 `mktemp -d`，驗證後才用：pin 版本，或先把 latest 解析成具體版本，再驗上游 SHA-256 或 signature。Git branch 記錄實際 commit。
 - Archive 解到空目錄，只取預期成員。
 - API 回應、檔名、版本字串用於路徑或指令前以嚴格格式驗證。
 
@@ -70,6 +71,7 @@ main "$@"
 
 ### 輸出
 
+- `echo`／`printf` 只用於 stdout 回傳值。
 - Log：English sentence case，保留產品官方大小寫；進行中以 `...` 結尾；值前用冒號。
 
 ### Checker
