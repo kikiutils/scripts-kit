@@ -1,0 +1,17 @@
+id: stderr-via-log
+language: bash
+severity: error
+message: Send diagnostics through the shared log functions instead of echo or printf to stderr
+# Library log functions are the implementation of this rule.
+ignores: ['**/libs/public/*.sh', 'public/*.sh']
+rule:
+  kind: redirected_statement
+  all:
+    - has: {kind: command, has: {field: name, regex: ^(echo|printf)$}}
+    - has: {kind: file_redirect, regex: ^(>&2|1>&2|>/dev/stderr)$}
+  # Standalone scripts define their own minimal log functions.
+  not:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has: {field: name, regex: ^log}

@@ -1,0 +1,25 @@
+id: stderr-via-log
+valid:
+  - |
+    log_error 'Failed'
+  - |
+    printf '%s\n' "${x}"
+  - |
+    printf '%s\n' "${x}" >"${f}"
+  - |
+    log_error() {
+        printf '[x] ERROR: %s\n' "$*" >&2
+    }
+  - |
+    log() {
+        printf '[check] %s\n' "$*" >&2
+    }
+invalid:
+  - |
+    echo 'Failed' >&2
+  - |
+    printf 'Error: %s\n' "${x}" >&2
+  - |
+    echo 'x' 1>&2
+  - |
+    echo 'x' >/dev/stderr
