@@ -3,7 +3,7 @@ language: bash
 severity: error
 message: Do not depend on the caller's working directory; derive paths from the script location
 # Library path helpers resolve caller-supplied relative paths against the cwd by contract.
-ignores: ['**/libs/public/*.sh', 'public/*.sh']
+ignores: ['**/libs/public/core/path.sh', public/core/path.sh]
 rule:
   any:
     - kind: variable_name

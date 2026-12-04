@@ -3,7 +3,7 @@ language: bash
 severity: error
 message: Send diagnostics through the shared log functions instead of echo or printf to stderr
 # Library log functions are the implementation of this rule.
-ignores: ['**/libs/public/*.sh', 'public/*.sh']
+ignores: ['**/libs/public/core/log.sh', public/core/log.sh]
 rule:
   kind: redirected_statement
   all:

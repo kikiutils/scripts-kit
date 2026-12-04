@@ -48,7 +48,7 @@ main "$@"
 
 - 預檢只用於分支，或昂貴、不可逆流程前集中一次；invariant 只驗一次。不支援的 OS／架構在修改前退出。
 - 最終 foreground 程序 `exec`；管理 child 時轉送 TERM、INT、HUP。
-- Cleanup 合併進單一 EXIT trap，重設時含全部資源。
+- Cleanup 以 `bk_cleanup_add_*` 註冊（`bk_mktemp_*` 自動註冊），`main` 開頭 `trap bk_cleanup_run EXIT`；獨立腳本合併進單一 EXIT trap，重設時含全部資源。
 - 可重複執行：不重複 append、不破壞已完成狀態。
 - 需要 root 時入口檢查一次；破壞性操作前確認，預設 no，非互動時只有 `--force` 才執行。
 
@@ -56,7 +56,8 @@ main "$@"
 
 - 刪除含外部輸入或計算結果的路徑前，確認在預期 root 之下且非 root 本身。
 - 不可 partial update 的產物：同一 filesystem staging 後 `mv` 替換。
-- 以 root 寫入使用者可寫位置前，確認實體路徑在預期 root 下且不經 symlink；系統檔明確設 owner 與 mode。
+- 以 root 寫入使用者指定的路徑前，確認實體路徑在預期 root 下且不經 symlink；系統檔明確設 owner 與 mode。
+- `bk_require_under` 只檢查當下狀態，擋不住檢查後被換掉的路徑：其他使用者可寫的位置不以 root 寫入。
 
 ### 外部內容
 

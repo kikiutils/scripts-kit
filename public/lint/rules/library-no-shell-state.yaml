@@ -2,7 +2,8 @@ id: library-no-shell-state
 language: bash
 severity: error
 message: Libraries must not change shell options, set traps, or define or run main
-files: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+files: ['**/libs/**/*.sh', 'public/**/*.sh']
+ignores: ['**/libs/public/lint/**', 'public/lint/**']
 rule:
   any:
     - kind: command

@@ -2,7 +2,7 @@ id: sourced-script-rejects-execution
 language: bash
 severity: error
 message: "Executed scripts need '#!/usr/bin/env bash'; source-only scripts omit the shebang and exit with an error when executed, guarded by [[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]"
-ignores: ['**/libs/*.sh', '**/libs/public/*.sh', 'public/*.sh']
+ignores: ['**/libs/**/*.sh', 'public/**/*.sh']
 utils:
   shebang:
     kind: comment

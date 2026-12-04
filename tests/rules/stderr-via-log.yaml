@@ -1,7 +1,7 @@
 id: stderr-via-log
 valid:
   - |
-    log_error 'Failed'
+    bk_error 'Failed'
   - |
     printf '%s\n' "${x}"
   - |

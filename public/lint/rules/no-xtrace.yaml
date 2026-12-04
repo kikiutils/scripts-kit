@@ -1,7 +1,7 @@
 id: no-xtrace
 language: bash
 severity: error
-message: Do not enable xtrace; it leaks secrets. Use log_debug with VERBOSE
+message: Do not enable xtrace; it leaks secrets. Use bk_debug with VERBOSE
 rule:
   kind: command
   has: {field: name, regex: ^set$}

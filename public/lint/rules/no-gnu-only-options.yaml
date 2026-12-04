@@ -3,9 +3,8 @@ language: bash
 severity: error
 message: GNU-only option in code that may run on macOS; branch on the OS or use a portable form
 files:
-  - '**/libs/*.sh'
-  - '**/libs/public/*.sh'
-  - 'public/*.sh'
+  - '**/libs/**/*.sh'
+  - 'public/**/*.sh'
   - '**/macos/**'
   - '**/*darwin*'
   - '**/*macos*'
