@@ -5,10 +5,16 @@ import { createScriptsConfigs } from '@kikiutils/scripts-kit/eslint';
 export default antfu(
     { typescript: true },
     createBaseConfigs('bun', { tsconfigRootDir: import.meta.dirname }),
-    createScriptsConfigs([
-        'kit/src/**/*.ts',
-        'scripts/**/*.ts',
-    ]),
+    createScriptsConfigs(
+        [
+            'kit/src/**/*.ts',
+            'scripts/**/*.ts',
+        ],
+        [
+            'kit/src/**/*.ts',
+            'scripts/libs/**/*.ts',
+        ],
+    ),
     {
         rules: {
             // Keeps the shared config's axios exception. tinyexec does not document Windows PATHEXT, shebang or .cmd handling; execa does.

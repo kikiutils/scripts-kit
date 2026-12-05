@@ -11,8 +11,9 @@
     }
   },
   "scripts": {
-    "lint": "eslint --cache --max-warnings 0",
-    "lint:fix": "eslint --cache --fix --max-warnings 0",
+    "lint": "eslint --cache --max-warnings 0 && bun run lint:shell",
+    "lint:fix": "eslint --cache --fix --max-warnings 0 && git ls-files -z --cached --others --exclude-standard -- '*.sh' | xargs -0 shfmt -w && bun run lint:shell",
+    "lint:shell": "git ls-files -z --cached --others --exclude-standard -- '*.sh' | xargs -0 shellcheck && git ls-files -z --cached --others --exclude-standard -- '*.sh' | xargs -0 shfmt -d",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
