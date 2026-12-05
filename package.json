@@ -3,7 +3,8 @@
   "type": "module",
   "private": true,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./eslint": "./eslint.mjs"
   },
   "dependencies": {
     "@kikiutils/shared": "^24.0.2",
