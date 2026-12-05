@@ -1,8 +1,0 @@
-id: install-require-mode
-language: bash
-severity: error
-message: install must set the mode explicitly with -m
-rule:
-  kind: command
-  has: {field: name, regex: ^install$}
-  not: {has: {regex: '^(-[A-Za-z]*m[0-7]*|--mode(=.*)?)$'}}

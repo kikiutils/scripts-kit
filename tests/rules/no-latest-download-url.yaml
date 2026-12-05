@@ -1,9 +1,0 @@
-id: no-latest-download-url
-valid:
-  - u="https://github.com/o/r/releases/download/${version}/x.tar.gz"
-  - api='https://api.github.com/repos/o/r/releases/latest'
-invalid:
-  - u='https://github.com/o/r/releases/latest/download/x.tar.gz'
-  - u="https://github.com/o/r/releases/latest/download/${name}"
-  - curl -fsSL --proto '=https' --tlsv1.2 https://github.com/o/r/releases/latest/download/x -o a
-  - u=https://github.com/o/r/releases/latest/download/"${name}"

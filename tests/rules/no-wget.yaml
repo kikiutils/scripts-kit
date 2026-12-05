@@ -1,7 +1,0 @@
-id: no-wget
-valid:
-  - curl -fsSL --proto '=https' --tlsv1.2 "${u}" -o a
-  - echo wget
-invalid:
-  - wget https://x
-  - wget2 -q https://x

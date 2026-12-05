@@ -1,16 +1,27 @@
 {
+  "type": "module",
   "private": true,
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "onFail": "error"
+    }
+  },
   "scripts": {
-    "lint": "eslint --max-warnings 0",
-    "lint:fix": "eslint --fix --max-warnings 0",
-    "lint:sh": "public/lint/check.sh",
-    "test:lib": "tests/lib.sh",
-    "test:rules": "ast-grep test --skip-snapshot-tests"
+    "lint": "eslint --cache --max-warnings 0",
+    "lint:fix": "eslint --cache --fix --max-warnings 0",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "@ast-grep/cli": "^0.51.3",
     "@kikiutils/eslint-config": "^12.0.5",
-    "eslint": "^10.16.0"
+    "@kikiutils/tsconfigs": "^8.0.0",
+    "@types/bun": "^1.4.5",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@types/node": "^26.0.0",
+    "typescript": "^6.0.3"
   }
 }

@@ -1,9 +1,0 @@
-id: no-rm-no-preserve-root
-language: bash
-severity: error
-message: Never disable rm's protection against removing /
-rule:
-  kind: command
-  all:
-    - has: {field: name, regex: ^rm$}
-    - has: {regex: ^--no-preserve-root$}

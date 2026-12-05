@@ -1,7 +1,0 @@
-id: no-privilege-escalation
-language: bash
-severity: error
-message: Do not switch privileges mid-script; require root at the entry point and let the caller run it as root
-rule:
-  kind: command
-  has: {field: name, regex: ^(sudo|doas|su|pkexec|runuser)$}

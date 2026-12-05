@@ -1,0 +1,11 @@
+telemetry = false
+
+[install]
+auto = "disable"
+hoist = false
+linker = "isolated"
+minimumReleaseAge = 86400
+minimumReleaseAgeExcludes = [
+  "@types/bun",
+  "bun-types",
+]

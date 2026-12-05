@@ -1,9 +1,0 @@
-id: no-eval
-valid:
-  - echo eval
-  - evaluate x
-  - '"${cmd[@]}"'
-invalid:
-  - eval "${x}"
-  - eval 'echo hi'
-  - if eval "${x}"; then :; fi

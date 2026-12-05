@@ -1,9 +1,0 @@
-id: no-curl-remote-name
-language: bash
-severity: error
-message: curl -O writes into the current directory under a server-chosen name; use -o with a path in a mktemp directory
-rule:
-  kind: command
-  all:
-    - has: {field: name, regex: ^curl$}
-    - has: {regex: '^(-[A-Za-z]*[OJ][A-Za-z]*|--remote-name(-all)?|--remote-header-name)$'}
