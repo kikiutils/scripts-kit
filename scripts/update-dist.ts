@@ -3,6 +3,7 @@
 
 import { resolve } from 'node:path';
 
+import { logger } from '@kikiutils/scripts-kit/logger';
 import { execa } from 'execa';
 
 const distRef = 'refs/heads/dist';
@@ -61,7 +62,7 @@ for (const line of refs.split('\n').filter(Boolean)) {
 }
 
 if (current === commit) {
-    process.stdout.write(`dist is already at ${commit}\n`);
+    logger.info(`dist is already at ${commit}`);
 } else {
     // The expected old value rejects a concurrent update; an empty one requires dist to be absent.
     await git(
@@ -76,5 +77,5 @@ if (current === commit) {
         ],
     );
 
-    process.stdout.write(`dist -> ${commit}\nPublish with: git push origin dist\n`);
+    logger.success(`dist -> ${commit}; publish with: git push origin dist`);
 }
