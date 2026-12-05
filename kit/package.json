@@ -1,0 +1,11 @@
+{
+  "name": "@kikiutils/scripts-kit",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kikiutils/shared": "^24.0.2"
+  }
+}
