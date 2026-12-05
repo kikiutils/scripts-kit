@@ -8,5 +8,5 @@ cd "${SCRIPT_DIR}"
 
 [[ " $@ " =~ ' -c ' ]] && rm -rf ./bun.lock ./node_modules
 
-bun update --latest
+kit/run.sh update --latest
 ./modify-files-permissions.sh
