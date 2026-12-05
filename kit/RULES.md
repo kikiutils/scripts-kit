@@ -26,6 +26,16 @@ cd "${SCRIPT_DIR}"
 
 接收使用者路徑參數的腳本不 `cd`，改用 `"${SCRIPT_DIR}/..."` 組路徑。
 
+## TypeScript
+
+- 入口檔放 `scripts/<name>.ts`，頂層直接執行；共用程式碼放 `scripts/libs/`，只放定義，不被當成入口執行。
+- 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
+- 失敗時 `throw new Error`，訊息寫出原因與下一步。
+- lint：在 `eslint.config.mjs` 加入 `@kikiutils/scripts-kit/eslint` 的 `createScriptsConfigs()`。
+
 ## 安全
 
+- secret 不放命令列參數、不輸出到 log。
+- 下載固定版本並驗證 SHA-256。
+- 系統檔先寫暫存檔再 rename，明確指定權限。
 - 腳本內不自行提權；需要 root 時直接報錯並說明。例外：`kit/run.sh` 以 `sudo apt-get` 安裝缺少的 curl、unzip。
