@@ -5,8 +5,10 @@
 ## 下游導入
 
 ```bash
-git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit dist --squash  # 更新改用 subtree pull
+git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit dist --squash
 ```
+
+更新：`scripts/kit/update.sh`（需工作區乾淨，會產生 squash 與 merge commit）。
 
 `package.json` 加入 `"workspaces": ["scripts/kit"]` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`；pnpm 改在 `pnpm-workspace.yaml` 的 `packages` 加入。腳本直接 import 的套件（如 execa）由下游自行安裝。
 
