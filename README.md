@@ -16,4 +16,4 @@ git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit di
 
 ## 發佈
 
-`kit/run.sh scripts/update-dist.ts` 後 `git push origin dist`。
+`kit/run.sh scripts/publish.ts`：由 `main` 更新 `dist`，再一起 push 到 origin。

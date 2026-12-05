@@ -1,13 +1,13 @@
-// Usage: kit/run.sh scripts/update-dist.ts
-// Points the local dist branch at kit/ split from HEAD, only fast-forwarding past local and remote dist.
-
-import { resolve } from 'node:path';
+// Usage: kit/run.sh scripts/publish.ts
+// Points the local dist branch at kit/ split from main, only fast-forwarding past local and remote dist, then pushes
+// main and dist to origin together.
 
 import { logger } from '@kikiutils/scripts-kit/logger';
+import { Path } from '@kikiutils/shared/classes/path';
 import { execa } from 'execa';
 
 const distRef = 'refs/heads/dist';
-const git = execa({ cwd: resolve(import.meta.dir, '..') });
+const git = execa({ cwd: new Path(import.meta.dir, '..').value });
 
 // Moving a checked-out branch would leave that worktree's index and files behind it.
 const { stdout: worktrees } = await git(
@@ -28,7 +28,7 @@ const { stdout: commit } = await git(
         'split',
         '--quiet',
         '--prefix=kit',
-        'HEAD',
+        'refs/heads/main',
     ],
 );
 
@@ -77,5 +77,20 @@ if (current === commit) {
         ],
     );
 
-    logger.success(`dist -> ${commit}; publish with: git push origin dist`);
+    logger.success(`dist -> ${commit}`);
 }
+
+// Atomic, so a rejected main does not leave dist published without its source.
+await git(
+    'git',
+    [
+        'push',
+        '--atomic',
+        'origin',
+        'main',
+        'dist',
+    ],
+    { stdio: 'inherit' },
+);
+
+logger.success('Pushed main and dist to origin');
