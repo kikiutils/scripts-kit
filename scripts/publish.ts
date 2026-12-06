@@ -1,13 +1,16 @@
 // Usage: kit/run.sh scripts/publish.ts
-// Points the local dist branch at kit/ split from main, only fast-forwarding past local and remote dist, then pushes
-// main and dist to origin together.
 
+import { Command } from '@commander-js/extra-typings';
 import { logger } from '@kikiutils/scripts-kit/logger';
 import { Path } from '@kikiutils/shared/classes/path';
 import { execa } from 'execa';
 
 const distRef = 'refs/heads/dist';
 const git = execa({ cwd: new Path(import.meta.dir, '..').value });
+
+new Command()
+    .description('Points the local dist branch at kit/ split from main, only fast-forwarding past local and remote dist, then pushes main and dist to origin together.')
+    .parse();
 
 // Moving a checked-out branch would leave that worktree's index and files behind it.
 const { stdout: worktrees } = await git(

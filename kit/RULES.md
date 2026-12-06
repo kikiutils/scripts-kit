@@ -36,14 +36,14 @@ cd "${SCRIPT_DIR}"
 - HTTP 請求用 axios，不用 `fetch`；設 `validateStatus: null` 後自行檢查狀態碼。
 - 腳本直接匯入的套件（execa、axios、`@kikiutils/shared` 等）列在 repo 自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
 - 失敗時 `throw new Error`，訊息寫出原因與下一步。
-- lint：在 `eslint.config.mjs` 加入 `@kikiutils/scripts-kit/eslint` 的 `createScriptsConfigs(腳本 glob, lib glob)`，lib 只能放宣告與 export；`package.json` 的 `lint` 在 eslint 之後接 `bun scripts/kit/bin/lint-shell.ts`（`lint:fix` 加 `--fix`），以 `shellcheck` 與 `shfmt` 檢查未被 ignore 的 `*.sh`，要略過的路徑用 `--exclude`。
+- lint：在 `eslint.config.mjs` 加入 `@kikiutils/scripts-kit/eslint` 的 `createScriptsConfigs(腳本 glob, 模組 glob)`。模組是被匯入而不直接執行的檔案（預設 `scripts/libs/`、`scripts/constants/`），只能放宣告與 export；腳本 glob 中沒被模組 glob 涵蓋的就是入口檔，套用入口檔規則且不可被匯入。下游的 `scripts/kit/**` 要列入 ESLint 的 `ignores`（它在 kit repo 檢查，否則其中的檔案會被當成下游的入口檔）。ESLint 需以 Node 22.13 以上執行（Node 20 沒有規則用到的 `path.matchesGlob`）；`package.json` 的 `lint` 在 eslint 之後接 `bun scripts/kit/bin/lint-shell.ts`（`lint:fix` 加 `--fix`），以 `shellcheck` 與 `shfmt` 檢查未被 ignore 的 `*.sh`，要略過的路徑用 `--exclude`。
 
 ### 入口檔
 
 - CLI：每支入口檔（含沒有參數的）都以 `@commander-js/extra-typings` 的 `Command` 解析，`--help` 因此不會執行腳本，多餘的參數與未知選項會被拒絕。
-- 檔頭只留一行 `// Usage:`，寫完整執行方式；用途與注意事項寫在 `.description()`，用第三人稱句子（`Installs…`、`Sets…`）。選項說明小寫開頭、不加句號。
+- 不寫 shebang；檔頭只留一行 `// Usage:`，寫完整執行方式；用途與注意事項寫在 `.description()`，用第三人稱句子（`Installs…`、`Sets…`）。選項說明小寫開頭、不加句號。
 - 頂層順序：imports → type／interface → 一般常數 → CLI 定義（常數區最後一項）→ function → 參數驗證 → 權限檢查（如 `assertRoot()`）→ 前置檢查 → 主流程 → `logger.success`。
-- 選項：`const options = new Command()….parse().opts()`，以 `options.xxx` 取用，鏈式呼叫一行一個；沒有參數的寫 `new Command().description('…').parse();`。有子命令時在檔尾定義並 `await program.parseAsync()`，選項以參數傳入 function，不讀全域。
+- 選項：`const options = new Command()….parse().opts()`，以 `options.xxx` 取用，鏈式呼叫一行一個；沒有參數的寫 `new Command().description('…').parse();`，它是執行語句，放在 function 之後、其他執行語句之前。有子命令時在檔尾定義並 `await program.parseAsync()`，選項以參數傳入 function，不讀全域。
 - 命名：模組層級的 `Path` 常數，檔案用 `…Path`、目錄用 `…Dir`。
 - 路徑：多個檔案共用的放 `scripts/constants/paths/index.ts`，以 `import * as paths from '…/constants/paths'` 取用（`paths.<群組>.<名稱>`）；只有一個檔案用的留在該檔。
 - 守衛句：只有一個 `throw` 的寫成一行；連續的守衛句之間不留空行。
