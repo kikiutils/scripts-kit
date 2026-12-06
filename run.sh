@@ -1,7 +1,8 @@
 #!/bin/sh
 
 # Usage: run.sh BUN_ARGS...
-# Runs the Bun release pinned in bun/, downloading it into the user cache on first use.
+# Runs the Bun release pinned in bun/, downloading it into the user cache on first use. When the first argument is a
+# script file, the project's dependencies are installed first if they are missing or differ from bun.lock.
 # Supports Ubuntu 24.04+, Debian 12+ (PVE 8+) and macOS; Windows uses run.ps1.
 # POSIX sh because macOS ships Bash 3.2.
 
@@ -151,4 +152,23 @@ fi
 # Only Bun's child processes see this PATH, so nested bun and bunx calls use the same release.
 PATH="${bin_dir}${PATH:+:${PATH}}"
 export PATH
+
+# Running a script file installs the project's dependencies when they are missing or differ from bun.lock, such as on a
+# fresh clone or after a pull. Other Bun commands, such as install itself, manage dependencies on their own.
+project_dir=${kit_dir}
+while [ "${project_dir}" != / ] && [ ! -f "${project_dir}/bun.lock" ]; do
+    project_dir=$(dirname -- "${project_dir}")
+done
+
+if [ -f "${1:-}" ] && [ -f "${project_dir}/bun.lock" ]; then
+    # A copy of the lockfile the dependencies were installed from; node_modules has no reliable marker of its own.
+    installed_lock="${project_dir}/node_modules/.scripts-kit-lock"
+    if ! cmp -s -- "${project_dir}/bun.lock" "${installed_lock}"; then
+        printf 'scripts-kit: Installing dependencies...\n' >&2
+        # To stderr, so the output of the script stays the only thing on stdout.
+        (cd -- "${project_dir}" && "${bin_dir}/bun" install --frozen-lockfile) >&2
+        cp -- "${project_dir}/bun.lock" "${installed_lock}"
+    fi
+fi
+
 exec "${bin_dir}/bun" "$@"

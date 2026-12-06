@@ -29,6 +29,7 @@ cd "${SCRIPT_DIR}"
 ## TypeScript
 
 - 入口檔放 `scripts/<name>.ts`，頂層直接執行；共用程式碼放 `scripts/libs/`，只放定義，不被當成入口執行。
+- 相依：`run.sh` 執行腳本檔時，`node_modules` 不存在或與 `bun.lock` 不一致就先以 `bun install --frozen-lockfile` 安裝，新 clone 或 pull 之後不必手動安裝。以 `sudo` 執行時安裝出來的檔案屬於 root。
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
 - 輸出用 `@kikiutils/scripts-kit/logger` 的 `logger`。
 - 失敗時 `throw new Error`，訊息寫出原因與下一步。
