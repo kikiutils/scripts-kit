@@ -25,10 +25,11 @@ cd "${SCRIPT_DIR}"
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
 - 錯誤訊息寫原因與下一步。
 - execa 綁定選項的實例以 `execa` 或 `run` 開頭命名（lint 依名稱辨識）。
+- axios 設了 `validateStatus: null` 就不再因 HTTP 錯誤而丟出，每次請求後都要檢查 `status`。
 
 ### 入口檔
 
-- 頂層順序：imports → type → 常數 → CLI 定義 → function → 參數驗證 → 權限檢查 → 前置檢查 → 主流程 → `logger.success`。
+- 頂層順序：imports → type → 常數（`const options = new Command()…` 放最後）→ function → 無選項的 `new Command()….parse();` → 參數驗證 → 權限檢查 → 前置檢查 → 主流程 → `logger.success`。
 - 有子命令時用 `await program.parseAsync()`，選項以參數傳入 function。
 - 多檔共用的路徑放 `scripts/constants/paths/index.ts`，`import * as paths` 後以 `paths.<群組>.<名稱>` 取用。
 
