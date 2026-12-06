@@ -1,6 +1,15 @@
+const commanderInstead = 'Parse arguments with Command from @commander-js/extra-typings, so --help never runs the script and unknown options are rejected.';
 const topLevelFunctionCall = 'CallExpression[callee.type=/^(?:Arrow)?FunctionExpression$/]';
 
 export const entryRestrictions = [
+    {
+        message: commanderInstead,
+        selector: 'ImportDeclaration[source.value=/^(?:node:)?util$/] > ImportSpecifier[imported.name="parseArgs"]',
+    },
+    {
+        message: commanderInstead,
+        selector: 'MemberExpression[object.name=/^(?:Bun|process)$/][property.name="argv"]',
+    },
     {
         message: 'Write entry code at the top level; top-level await makes an IIFE unnecessary and its rejection unhandled.',
         selector: `Program > ExpressionStatement > ${topLevelFunctionCall}, Program > ExpressionStatement > :matches(AwaitExpression, UnaryExpression) > ${topLevelFunctionCall}`,
