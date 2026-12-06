@@ -4,11 +4,15 @@ const topLevelFunctionCall = 'CallExpression[callee.type=/^(?:Arrow)?FunctionExp
 export const entryRestrictions = [
     {
         message: commanderInstead,
-        selector: 'ImportDeclaration[source.value=/^(?:node:)?util$/] > ImportSpecifier[imported.name="parseArgs"]',
+        selector: 'ImportDeclaration[source.value=/^(?:node:)?util$/] > ImportSpecifier[imported.name="parseArgs"], MemberExpression[property.name="parseArgs"]',
     },
     {
         message: commanderInstead,
-        selector: 'MemberExpression[object.name=/^(?:Bun|process)$/][property.name="argv"]',
+        selector: [
+            'MemberExpression[object.name=/^(?:Bun|process)$/][property.name="argv"]',
+            'VariableDeclarator[init.name=/^(?:Bun|process)$/] > ObjectPattern > Property[key.name="argv"]',
+            'ImportDeclaration[source.value=/^(?:node:)?process$/] > ImportSpecifier[imported.name="argv"]',
+        ].join(', '),
     },
     {
         message: 'Write entry code at the top level; top-level await makes an IIFE unnecessary and its rejection unhandled.',
