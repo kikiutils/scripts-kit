@@ -7,6 +7,7 @@ export default antfu(
     createBaseConfigs('bun', { tsconfigRootDir: import.meta.dirname }),
     createScriptsConfigs(
         [
+            'kit/bin/**/*.ts',
             'kit/src/**/*.ts',
             'scripts/**/*.ts',
         ],
