@@ -26,7 +26,7 @@ cd "${SCRIPT_DIR}"
 
 - 入口檔在 `scripts/` 下、頂層直接執行；被匯入的放 `scripts/libs/`，常數放 `scripts/constants/`，只放宣告。放在其他位置的被匯入檔要加進 `eslint.config.mjs` 中 `createScriptsConfigs` 的第二個參數，否則 lint 會把它當成入口檔。
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
-- 失敗時 `throw new Error`，訊息寫原因與下一步。
+- 錯誤訊息寫原因與下一步。
 - execa 綁定選項的實例以 `execa` 或 `run` 開頭命名（lint 依名稱辨識）。
 - axios 設 `validateStatus: null`，自行檢查狀態碼。
 

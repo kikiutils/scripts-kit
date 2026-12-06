@@ -8,7 +8,6 @@
 
 ### `kit/RULES.md` 中可改由 lint 檢查的規範（做完就從 RULES 刪掉該條）
 
-- [ ] 失敗時 `throw new Error`：禁止 `process.exit`（`CallExpression[callee.object.name="process"][callee.property.name="exit"]`）與指定 `process.exitCode`。訊息：丟出寫明原因與下一步的 Error。
 - [ ] execa 綁定實例的命名：`VariableDeclarator[init.type="CallExpression"][init.callee.name=/^(?:execa|run)/][init.arguments.length=1][init.arguments.0.type="ObjectExpression"]:not([id.name=/^(?:execa|run)/])`。訊息：以 `execa` 或 `run` 開頭命名，template 的檢查才認得。現況：`scripts/publish.ts` 的 `git` 會被報，要一併改名。
 - [ ] axios 必須設 `validateStatus`：`CallExpression[callee.object.name="axios"]:not(:has(Property[key.name="validateStatus"]))`，只認得直接寫在呼叫裡的設定物件。訊息：設 `validateStatus: null` 後自行檢查狀態碼並丟出自己的錯誤訊息。
 - [ ] `Command` 必須有 `.description()`：併入 `entry-command`，檔案內找不到 `CallExpression[callee.property.name="description"]` 時報錯。
