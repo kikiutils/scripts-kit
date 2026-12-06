@@ -28,7 +28,6 @@ cd "${SCRIPT_DIR}"
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
 - 錯誤訊息寫原因與下一步。
 - execa 綁定選項的實例以 `execa` 或 `run` 開頭命名（lint 依名稱辨識）。
-- axios 設 `validateStatus: null`，自行檢查狀態碼。
 
 ### 入口檔
 
