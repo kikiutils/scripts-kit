@@ -8,7 +8,7 @@
 git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit dist --squash
 ```
 
-更新：`scripts/kit/update.sh`（需工作區乾淨，會產生 squash 與 merge commit）。
+更新：`scripts/kit/update.sh`（不可有 staged 的變更；未 stage 的變更會保留，但改到 kit 內將被更新的檔案時 Git 會中止。會產生 squash 與 merge commit）。
 
 `package.json` 加入 `"workspaces": ["scripts/kit"]` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`；pnpm 改在 `pnpm-workspace.yaml` 的 `packages` 加入。腳本直接 import 的套件（execa、axios、commander 等）列在下游自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
 
