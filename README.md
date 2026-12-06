@@ -10,9 +10,17 @@ git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit di
 
 更新：`scripts/kit/update.sh`（需工作區乾淨，會產生 squash 與 merge commit）。
 
-`package.json` 加入 `"workspaces": ["scripts/kit"]` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`；pnpm 改在 `pnpm-workspace.yaml` 的 `packages` 加入。腳本直接 import 的套件（如 execa）由下游自行安裝。
+`package.json` 加入 `"workspaces": ["scripts/kit"]` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`；pnpm 改在 `pnpm-workspace.yaml` 的 `packages` 加入。腳本直接 import 的套件（execa、axios、commander 等）列在下游自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
 
-執行：`scripts/kit/run.sh scripts/<name>.ts`。
+執行：`scripts/kit/run.sh scripts/<name>.ts`。`node_modules` 不存在或與 `bun.lock` 不一致時會先以 `bun install --frozen-lockfile` 安裝；以 `sudo` 執行時裝出來的檔案屬於 root。
+
+### lint
+
+`eslint.config.mjs` 加入 `createScriptsConfigs(腳本 glob, 模組 glob)`（`@kikiutils/scripts-kit/eslint`），並把 `scripts/kit/**` 列入 `ignores`：它在本 repo 檢查，否則其中的檔案會被當成下游的入口檔。
+
+- 模組 glob 是被匯入而不直接執行的檔案，預設 `scripts/libs/` 與 `scripts/constants/`；腳本 glob 中沒被它涵蓋的就是入口檔。
+- ESLint 需以 Node 22.13 以上執行（Node 20 沒有規則用到的 `path.matchesGlob`）。
+- `package.json` 的 `lint` 在 eslint 之後接 `bun scripts/kit/bin/lint-shell.ts`（`lint:fix` 加 `--fix`），以 `shellcheck` 與 `shfmt` 檢查未被 ignore 的 `*.sh`；要略過的路徑用 `--exclude`。
 
 ## 發佈
 
