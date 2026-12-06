@@ -32,6 +32,7 @@ cd "${SCRIPT_DIR}"
 - 相依：`run.sh` 執行腳本檔時，`node_modules` 不存在或與 `bun.lock` 不一致就先以 `bun install --frozen-lockfile` 安裝，新 clone 或 pull 之後不必手動安裝。以 `sudo` 執行時安裝出來的檔案屬於 root。
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
 - 輸出用 `@kikiutils/scripts-kit/logger` 的 `logger`。
+- 外部指令用 execa；綁定選項的實例以 `execa` 或 `run` 開頭命名（如 `run`、`execaParsed`），lint 依名稱辨識 template 寫法。
 - 失敗時 `throw new Error`，訊息寫出原因與下一步。
 - lint：在 `eslint.config.mjs` 加入 `@kikiutils/scripts-kit/eslint` 的 `createScriptsConfigs(腳本 glob, lib glob)`，lib 只能放宣告與 export；`package.json` 的 `lint` 串接 `lint:shell`（`shellcheck` 與 `shfmt -d` 檢查未被 ignore 的 `*.sh`，寫法照 kit repo 的 `package.json`）。
 
