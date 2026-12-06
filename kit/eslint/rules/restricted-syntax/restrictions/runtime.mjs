@@ -1,3 +1,5 @@
+const misnamedPath = 'VariableDeclarator[id.type="Identifier"][init.type="NewExpression"][init.callee.name="Path"]:not([id.name=/(?:Path|Paths|Dir|Dirs)$/])';
+
 export const runtimeRestrictions = [
     {
         message: 'Request with axios and validateStatus: null, then check the status; fetch does not reject on an HTTP error, so its error page is read as data.',
@@ -14,5 +16,12 @@ export const runtimeRestrictions = [
     {
         message: 'Log through the logger from @kikiutils/scripts-kit/logger, so every script shares one output format.',
         selector: 'MemberExpression[object.name="console"]',
+    },
+    {
+        message: 'Name a module-level Path after what it points to: ...Path for a file, ...Dir for a directory.',
+        selector: [
+            'Program > VariableDeclaration',
+            'Program > ExportNamedDeclaration > VariableDeclaration',
+        ].map((declaration) => `${declaration} > ${misnamedPath}`).join(', '),
     },
 ];
