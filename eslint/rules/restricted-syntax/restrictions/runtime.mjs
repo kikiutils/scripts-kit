@@ -2,6 +2,10 @@ const misnamedPath = 'VariableDeclarator[id.type="Identifier"][init.type="NewExp
 
 export const runtimeRestrictions = [
     {
+        message: 'Throw an Error that says what failed and what to do next; exiting hides the cause and skips the finally blocks still pending.',
+        selector: 'CallExpression[callee.object.name="process"][callee.property.name="exit"], AssignmentExpression[left.object.name="process"][left.property.name="exitCode"]',
+    },
+    {
         message: 'Request with axios and validateStatus: null, then check the status; fetch does not reject on an HTTP error, so its error page is read as data.',
         selector: 'CallExpression[callee.name="fetch"], MemberExpression[object.name=/^(?:Bun|globalThis)$/][property.name="fetch"]',
     },
