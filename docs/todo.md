@@ -9,7 +9,6 @@
 ### `kit/RULES.md` 中可改由 lint 檢查的規範（做完就從 RULES 刪掉該條）
 
 - [ ] execa 綁定實例的命名：`VariableDeclarator[init.type="CallExpression"][init.callee.name=/^(?:execa|run)/][init.arguments.length=1][init.arguments.0.type="ObjectExpression"]:not([id.name=/^(?:execa|run)/])`。訊息：以 `execa` 或 `run` 開頭命名，template 的檢查才認得。現況：`scripts/publish.ts` 的 `git` 會被報，要一併改名。
-- [ ] `Command` 必須有 `.description()`：併入 `entry-command`，檔案內找不到 `CallExpression[callee.property.name="description"]` 時報錯。
 - [ ] 不自行提權：禁止以 `sudo` 為指令，`TaggedTemplateExpression > TemplateLiteral > TemplateElement[value.raw=/^\s*sudo\b/]` 與 `CallExpression[arguments.0.value="sudo"]`。訊息：需要 root 時報錯並說明，由使用者以 sudo 執行整支腳本。
 - [ ] 共用路徑的匯入形式：來源以 `constants/paths` 結尾的 `ImportDeclaration` 必須是 `import * as paths`（`:not(:has(ImportNamespaceSpecifier[local.name="paths"]))`）。
 - [ ] Bash 開頭：`kit/bin/lint-shell.ts` 對 shebang 是 bash 的檔案檢查含有 `set -euo pipefail` 與 `shopt -s inherit_errexit` 兩行；`cd "${SCRIPT_DIR}"` 依腳本是否收路徑參數而定，不檢查。
