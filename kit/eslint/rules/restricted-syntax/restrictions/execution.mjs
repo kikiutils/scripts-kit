@@ -22,7 +22,7 @@ export const executionRestrictions = [
     },
     {
         message: aptUpdateErrors,
-        selector: String.raw`TaggedTemplateExpression > TemplateLiteral > TemplateElement[value.raw=/apt-get\s+update(?![^\n]*--error-on=any)/]`,
+        selector: String.raw`TaggedTemplateExpression > TemplateLiteral > TemplateElement[value.raw=/apt-get\s+(?:-\S+\s+)*update(?![^\n]*--error-on=any)/]`,
     },
     {
         message: 'execa templates do not interpret quotes, which become part of the argument; pass a value that contains spaces as an interpolation instead.',
