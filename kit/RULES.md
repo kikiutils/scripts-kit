@@ -33,6 +33,8 @@ cd "${SCRIPT_DIR}"
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態。
 - 輸出用 `@kikiutils/scripts-kit/logger` 的 `logger`。
 - 外部指令用 execa；綁定選項的實例以 `execa` 或 `run` 開頭命名（如 `run`、`execaParsed`），lint 依名稱辨識 template 寫法。
+- HTTP 請求用 axios，不用 `fetch`；設 `validateStatus: null` 後自行檢查狀態碼。
+- 腳本直接匯入的套件（execa、axios、`@kikiutils/shared` 等）列在 repo 自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
 - 失敗時 `throw new Error`，訊息寫出原因與下一步。
 - lint：在 `eslint.config.mjs` 加入 `@kikiutils/scripts-kit/eslint` 的 `createScriptsConfigs(腳本 glob, lib glob)`，lib 只能放宣告與 export；`package.json` 的 `lint` 串接 `lint:shell`（`shellcheck` 與 `shfmt -d` 檢查未被 ignore 的 `*.sh`，寫法照 kit repo 的 `package.json`）。
 
