@@ -38,6 +38,14 @@ export const runtimeRestrictions = [
         ].join(', '),
     },
     {
+        message: 'Terminals print Markdown backticks as they are; write commands and names without them, quoting with "" where needed.',
+        // Only the text arguments themselves: a parser callback or an interpolated command may need a backtick.
+        selector: [
+            'Literal[value=/`/]',
+            'TemplateLiteral > TemplateElement[value.cooked=/`/]',
+        ].map((text) => `:matches(NewExpression[callee.name=/Error$/], CallExpression[callee.object.name="logger"], CallExpression[callee.property.name=/^(?:argument|description|option|requiredOption)$/]) > ${text}`).join(', '),
+    },
+    {
         message: 'Log through the logger from @kikiutils/scripts-kit/logger, so every script shares one output format.',
         selector: 'MemberExpression[object.name="console"]',
     },
