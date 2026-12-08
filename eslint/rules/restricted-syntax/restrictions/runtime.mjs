@@ -10,6 +10,10 @@ export const runtimeRestrictions = [
         ].join(', '),
     },
     {
+        message: 'The umask masks a mode given here, and a recursive mkdir creates the parent directories with the umask alone; create directories with makeDirectory(mode) and write files with replaceFile(data, mode) from Path. A mkdir that must fail on an existing directory, such as a lock, chmods after it instead.',
+        selector: 'CallExpression:matches([callee.property.name=/^(?:mkdir|writeFile)(?:Sync)?$/], [callee.name=/^(?:mkdir|writeFile)(?:Sync)?$/]) > ObjectExpression > Property[key.name=/^(?:mode|recursive)$/]',
+    },
+    {
         message: 'Request with axios and validateStatus: null, then check the status; fetch does not reject on an HTTP error, so its error page is read as data.',
         selector: 'CallExpression[callee.name="fetch"], MemberExpression[object.name=/^(?:Bun|globalThis)$/][property.name="fetch"]',
     },
