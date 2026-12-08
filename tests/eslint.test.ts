@@ -111,6 +111,26 @@ describe('restricted-syntax', () => {
             'Throw an Error',
         ],
         [
+            'a recursive mkdir',
+            'await dir.mkdir({ recursive: true });',
+            'umask',
+        ],
+        [
+            'writeFile with a mode',
+            'await path.writeFile(data, { mode: 0o600 });',
+            'umask',
+        ],
+        [
+            'mkdirSync from node:fs with a mode',
+            'mkdirSync(dir, { mode: 0o755 });',
+            'umask',
+        ],
+        [
+            'fs.writeFileSync with a mode',
+            'fs.writeFileSync(path, data, { mode: 0o600 });',
+            'umask',
+        ],
+        [
             'fetch',
             'await fetch(url);',
             'fetch does not reject',
@@ -173,6 +193,10 @@ describe('restricted-syntax', () => {
         [
             'axios with validateStatus',
             'await axios.get(url, { validateStatus: null });',
+        ],
+        [
+            'mkdir and writeFile without a mode',
+            'await dir.mkdir();\nawait path.writeFile(data, { encoding: \'utf8\' });\nawait logPath.appendFile(line, { mode: 0o600 });',
         ],
         [
             'userInfo().homedir',
