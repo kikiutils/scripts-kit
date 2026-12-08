@@ -161,6 +161,21 @@ describe('restricted-syntax', () => {
             'home directory',
         ],
         [
+            'backticks in an error',
+            'throw new Error(\'Run `apt-get update` first.\');',
+            'backticks',
+        ],
+        [
+            'backticks in a template logged',
+            'logger.warn(`Run \\`passwd\\` first.`);',
+            'backticks',
+        ],
+        [
+            'backticks in an option description',
+            'program.option(\'--yes\', \'skip `confirm`\');',
+            'backticks',
+        ],
+        [
             'console',
             'console.log(1);',
             'logger',
@@ -197,6 +212,10 @@ describe('restricted-syntax', () => {
         [
             'mkdir and writeFile without a mode',
             'await dir.mkdir();\nawait path.writeFile(data, { encoding: \'utf8\' });\nawait logPath.appendFile(line, { mode: 0o600 });',
+        ],
+        [
+            'templates without backticks in their text',
+            `throw new Error(\`Run passwd \${name}; \${await execa\`id\`}.\`);\nconst help = '\`a\`';\nprogram.option('--strip <text>', 'strip delimiters', (value) => value.replaceAll('\`', ''));`,
         ],
         [
             'userInfo().homedir',

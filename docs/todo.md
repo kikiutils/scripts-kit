@@ -5,7 +5,6 @@
 - [ ] 路徑與檔案操作改用 `@kikiutils/shared/classes/path` 的 `Path`：禁止從 `node:fs`、`node:fs/promises`、`node:path` 匯入 `Path` 已提供的成員（selector 依 `ImportSpecifier` 名稱，白名單只留 `Path` 沒有的，如 `mkdtemp`、`constants`）。
 - [ ] 入口檔：只讀 `options`、`processedArgs` 的 `if (…) throw` 要在 `assertRoot()` 之前（參數錯誤先報，不必先 sudo），檢查頂層 `assertRoot()` 之後、test 只引用這兩者的 `IfStatement > ThrowStatement`。
 - [ ] lint-shell 加開 shellcheck 的選用檢查：`-o require-variable-braces,require-double-brackets,quote-safe-variables,avoid-nullary-conditions,deprecate-which,check-unassigned-uppercase`。`check-unassigned-uppercase` 能抓到 lcas 65b3a9d 修掉的錯：`bootstrap/ubuntu/setup.sh` 引用從未賦值的 `SCRIPTS_REPO_DIR`，在 `set -u` 下中止（預設檢查不報大寫變數）；其餘對應 lcas 曾整批改過的寫法（e136dd2 把 `$var` 改成 `${var}`，舊 Bash 規範要求 `[[ ]]`）。現況：lcas 與 scripts-kit 的 `.sh` 皆 0 處。不含 `add-default-case`（kit 的 `run.sh` 4 處）、`check-extra-masked-returns` 與 `check-set-e-suppressed`（lcas 共 12 處，多為已用 `|| return` 處理的刻意寫法）。
-- [ ] CLI 文字不用 Markdown 反引號（終端機不轉譯，指令直接寫）：`:matches(NewExpression[callee.name=/Error$/], CallExpression[callee.object.name="logger"], CallExpression[callee.property.name=/^(?:argument|description|option|requiredOption)$/]) :matches(Literal[value=/`/], TemplateElement[value.cooked=/`/])`。lcas 在 9fec081、283bb37 整批改過，現況 0 處。
 
 ### `kit/RULES.md` 中可改由 lint 檢查的規範（做完就從 RULES 刪掉該條）
 
