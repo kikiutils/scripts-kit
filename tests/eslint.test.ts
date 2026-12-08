@@ -164,7 +164,7 @@ describe('restricted-syntax', () => {
         ],
         [
             'execa instance names and awaited results',
-            'const execaRepo = execa({ cwd });\nconst runQuiet = run({ stdio: \'ignore\' });\nconst result = await execa({ reject: false })`ls -l`;',
+            'const execaRepo = execa({ cwd });\nconst runQuiet = run({ stdio: \'ignore\' });\nconst result = await execa({ reject: false })`ls -l`;\nconst info = runtimeInfo({ cwd });\nconst { name } = execa({ cwd });\nrunner(\'a\', [\'b\']);',
         ],
         [
             'apt-get update with --error-on=any',
@@ -195,9 +195,33 @@ describe('restricted-syntax', () => {
 });
 
 describe('entry-command', () => {
-    it('should allow a described and parsed command', () => {
-        expect(lint('new Command().description(\'a\').parse();', 'entry-command')).toEqual([]);
-    });
+    it.each([
+        [
+            'a described and parsed command',
+            'new Command().description(\'a\').parse();',
+        ],
+        [
+            'parseAsync with an async action',
+            'await new Command().description(\'a\').action(async () => {}).parseAsync();',
+        ],
+        [
+            'parse in an async function taking the handler',
+            'async function main(handler) {\n    new Command().description(\'a\').action(handler).parse();\n}',
+        ],
+        [
+            'a computed method call with an async function',
+            'new Command().description(\'a\').parse();\nhandlers[action](async () => {});',
+        ],
+        [
+            'parse with a synchronous action',
+            'function check() {}\nnew Command().description(\'a\').action(check).parse();',
+        ],
+    ])(
+        'should allow %s',
+        (_, code) => {
+            expect(lint(code, 'entry-command')).toEqual([]);
+        },
+    );
 
     it.each([
         [
@@ -214,6 +238,21 @@ describe('entry-command', () => {
             'with only JSON.parse',
             'new Command().description(\'a\');\nJSON.parse(s);',
             '.parse()',
+        ],
+        [
+            'parse with an async action',
+            'new Command().description(\'a\').action(async () => {}).parse();',
+            'parseAsync',
+        ],
+        [
+            'parse with an async function passed by name',
+            'async function check() {}\nnew Command().description(\'a\').action(check).parse();',
+            'parseAsync',
+        ],
+        [
+            'parse with an async arrow function passed by name',
+            'const check = async () => {};\nnew Command().description(\'a\').action(check).parse();',
+            'parseAsync',
         ],
         [
             'without a description',
