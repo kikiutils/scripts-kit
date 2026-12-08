@@ -1,9 +1,4 @@
-function findVariable(scope, name) {
-    for (let current = scope; current; current = current.upper) {
-        const variable = current.set.get(name);
-        if (variable) return variable;
-    }
-}
+import { getTypes } from './types.mjs';
 
 export const entryCommand = {
     meta: {
@@ -11,11 +6,12 @@ export const entryCommand = {
         type: 'problem',
     },
     create: (context) => {
+        const { nameOf, returnsPromise } = getTypes(context);
+        let hasAsyncAction = false;
         let hasCommand = false;
         let hasDescription = false;
         let isParsed = false;
-        let hasAsyncAction = false;
-        const syncParses = [];
+        const unawaitedParses = [];
         const messages = [
             [
                 () => hasCommand,
@@ -31,38 +27,26 @@ export const entryCommand = {
             ],
         ];
 
+        // A method of a Command, told by type from those of the same name on Path, JSON and the like.
+        const isCommandCall = (node, method) => node.callee.type === 'MemberExpression' && !node.callee.computed && method.test(node.callee.property.name) && nameOf(node.callee.object) === 'Command';
         return {
-            'CallExpression[callee.property.name="description"]': () => {
-                hasDescription = true;
-            },
-            // Without arguments, which tells the command's parse from JSON.parse and the like.
-            'CallExpression[callee.property.name=/^parse(?:Async)?$/][arguments.length=0]': () => {
+            'CallExpression': (node) => {
+                if (isCommandCall(node, /^description$/)) hasDescription = true;
+                if (isCommandCall(node, /^action$/) && node.arguments[0] && returnsPromise(node.arguments[0])) hasAsyncAction = true;
+                // Arguments given to parse replace the command line, which --help would then never reach.
+                if (node.arguments.length > 0 || !isCommandCall(node, /^parse(?:Async)?$/)) return;
                 isParsed = true;
-            },
-            'CallExpression[callee.computed=false][callee.property.name="action"]': (node) => {
-                let [handler] = node.arguments;
-                // A handler passed by name, such as .action(check), is looked up where it is declared.
-                if (handler?.type === 'Identifier') {
-                    const variable = findVariable(context.sourceCode.getScope(node), handler.name);
-                    // Only a function declaration or a variable says how the handler was made; a parameter's definition is the function that takes it.
-                    const definition = variable?.defs.find(({ type }) => type === 'FunctionName' || type === 'Variable')?.node;
-                    handler = definition?.type === 'VariableDeclarator' ? definition.init : definition;
-                }
-
-                if (handler?.async) hasAsyncAction = true;
-            },
-            'CallExpression[callee.property.name="parse"][arguments.length=0]': (node) => {
-                syncParses.push(node);
+                if (node.callee.property.name === 'parse' || node.parent.operator === 'void') unawaitedParses.push(node);
             },
             'NewExpression[callee.name="Command"]': () => {
                 hasCommand = true;
             },
             'Program:exit': (node) => {
-                // .parse() starts an async action without waiting for it, so the code after it runs first and a failure becomes an unhandled rejection.
+                // .parse() starts an async action without waiting for it, so the code after it runs first and a failure becomes an unhandled rejection. So does a .parseAsync() thrown away with void, which ts/no-floating-promises allows; other unawaited ones are left to it.
                 if (hasAsyncAction) {
-                    for (const parse of syncParses) {
+                    for (const parse of unawaitedParses) {
                         context.report({
-                            message: 'Call await .parseAsync() instead of .parse(); .parse() does not wait for an async action, so the code after it runs first and a failure becomes an unhandled rejection.',
+                            message: 'Call await .parseAsync() instead; .parse() and a voided .parseAsync() do not wait for an async action, so the code after it runs first and a failure becomes an unhandled rejection.',
                             node: parse,
                         });
                     }
