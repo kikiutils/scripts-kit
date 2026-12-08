@@ -11,6 +11,11 @@ const labelPattern = /^\s*(?:[A-Z][\w-]*(?:\([^)]*\))?:(?:\s|$)|@\w)/;
 const listItemPattern = /^\s*(?:[-*+]|\d+[.)])\s/;
 const sentenceEndPattern = /[!.:;?。！：；？][)"'`]?$/;
 const wideCharPattern = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/;
+// Optional checks: check-unassigned-uppercase catches an uppercase variable used but never set, which the default checks skip and set -u aborts on; the others keep the ${var} and [[ ]] style. Left off on purpose: add-default-case, check-extra-masked-returns and check-set-e-suppressed mostly report deliberate code.
+const shellcheck = [
+    'shellcheck',
+    '--enable=avoid-nullary-conditions,check-unassigned-uppercase,deprecate-which,quote-safe-variables,require-double-brackets,require-variable-braces',
+];
 
 const options = new Command()
     .description('Checks every shell script Git does not ignore with shellcheck and shfmt, and the Bash ones for the shebang and options they must set.')
@@ -80,10 +85,10 @@ const commands = options.fix
             'shfmt',
             '-w',
         ],
-        ['shellcheck'],
+        shellcheck,
     ]
     : [
-        ['shellcheck'],
+        shellcheck,
         [
             'shfmt',
             '-d',
