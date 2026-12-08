@@ -428,6 +428,16 @@ describe('execa', () => {
             'as a template',
         ],
         [
+            'sudo in a template',
+            'await execa`sudo apt-get install -y curl`;',
+            'assertRoot',
+        ],
+        [
+            'su in a template of a bound instance',
+            'const git = execa({ cwd: \'/\' });\nawait git`su -c id`;',
+            'assertRoot',
+        ],
+        [
             'quotes in a template of a bound instance',
             'const git = execa({ cwd: \'/\' });\nawait git`ls "a b"`;',
             'do not interpret quotes',
@@ -447,6 +457,10 @@ describe('execa', () => {
         [
             'the shell option off and on other APIs',
             'await execa({ shell: false })`ls`;\nconst server = { listen: (options: object) => options };\nserver.listen({ shell: true });',
+        ],
+        [
+            'sudo as an argument or outside execa',
+            `await execa\`getent group sudo\`;\nawait execa\`echo \${process.pid} su\`;\nconst tag = (strings: TemplateStringsArray) => strings;\ntag\`sudo a\`;`,
         ],
         [
             'look-alikes that are not execa',

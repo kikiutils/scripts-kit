@@ -37,4 +37,4 @@ cd "${SCRIPT_DIR}"
 - secret 不放命令列參數、不輸出到 log。
 - 下載後驗 SHA-256（`downloadVerified`）：固定版本寫死 hash；最新版先解析出具體版本，再驗上游提供的 checksum（GitHub release 用 `downloadGithubReleaseAsset`）。
 - 系統檔以 `Path` 的 `replaceFile(data, mode)` 寫入（暫存檔再 rename，權限不受 umask 影響），目錄以 `makeDirectory(mode)` 建立；都明確指定權限。
-- 不自行提權，需要 root 時以 `assertRoot` 報錯（`kit/run.sh` 安裝缺少的 curl、unzip 除外）。
+- 需要 root 時以 `assertRoot` 先報錯，不等到寫入系統檔時才失敗。
