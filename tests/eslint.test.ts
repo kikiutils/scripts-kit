@@ -237,6 +237,60 @@ describe('restricted-syntax', () => {
     );
 });
 
+describe('entry-check-order', () => {
+    it('should report an argument check after assertRoot', () => {
+        expect(lint('const options = program.opts();\nconst [name] = program.processedArgs;\nassertRoot();\nif (options.yes && !name) throw new Error(\'a\');', 'entry-check-order')).toHaveLength(1);
+    });
+
+    it.each([
+        [
+            'a check before assertRoot',
+            'const options = program.opts();\nif (options.yes) throw new Error(\'a\');\nassertRoot();',
+        ],
+        [
+            'a check that awaits',
+            'const options = program.opts();\nassertRoot();\nif (options.a && !await dir.exists()) throw new Error(\'a\');',
+        ],
+        [
+            'a check that calls a function',
+            'const options = program.opts();\nassertRoot();\nif (!isValid(options.a)) throw new Error(\'a\');',
+        ],
+        [
+            'a check on a value set after assertRoot',
+            'const options = program.opts();\nassertRoot();\nconst sudo = ask();\nif (sudo && options.a) throw new Error(\'a\');',
+        ],
+        [
+            'a check with an else branch',
+            'const options = program.opts();\nassertRoot();\nif (options.a) throw new Error(\'a\');\nelse run();',
+        ],
+        [
+            'a message read after assertRoot',
+            'const bad = true;\nassertRoot();\nconst message = \'a\';\nif (bad) throw new Error(message);',
+        ],
+        [
+            'a variable written after assertRoot',
+            'let valid = false;\nassertRoot();\nvalid = true;\nif (!valid) throw new Error(\'a\');',
+        ],
+        [
+            'a parameter of the same name',
+            'function format(name) {}\nassertRoot();\nconst name = \'a\';\nif (!name) throw new Error(\'a\');',
+        ],
+        [
+            'an update in the check',
+            'const options = program.opts();\nassertRoot();\nif (++options.retries > 3) throw new Error(\'a\');',
+        ],
+        [
+            'a file without assertRoot',
+            'const options = program.opts();\nif (options.a) throw new Error(\'a\');',
+        ],
+    ])(
+        'should allow %s',
+        (_, code) => {
+            expect(lint(code, 'entry-check-order')).toEqual([]);
+        },
+    );
+});
+
 describe('entry-command', () => {
     it.each([
         [
