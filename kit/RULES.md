@@ -26,7 +26,6 @@ cd "${SCRIPT_DIR}"
 - 多檔共用的路徑放 `scripts/constants/paths/index.ts`，`import * as paths` 後以 `paths.<群組>.<名稱>` 取用。
 - 可重跑：重複執行結果不變；破壞性操作前先確認狀態，需要使用者確認時以 `assertCanConfirm` 先擋下無終端又沒傳 `--yes` 的執行。
 - 錯誤訊息寫原因與下一步。
-- axios 設了 `validateStatus: null` 就不再因 HTTP 錯誤而丟出，每次請求後都要檢查 `status`。
 
 ### 入口檔
 

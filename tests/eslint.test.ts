@@ -4,22 +4,40 @@ import {
     it,
 } from 'bun:test';
 
+import * as parser from '@typescript-eslint/parser';
 import { Linter } from 'eslint';
 
 import { plugin } from '../kit/eslint/plugin.mjs';
 
 const linter = new Linter();
+// Declarations the type-aware rules resolve; the fixture file only gives the code a place in the project.
+const prelude = [
+    'import { Command } from \'@commander-js/extra-typings\';',
+    'import { Path } from \'@kikiutils/shared/classes/path\';',
+    'import { $, execa, execaSync } from \'execa\';',
+    '',
+].join('\n');
 
-function lint(code: string, rule: string) {
+function lint(code: string, rule: string, typed = false) {
     return linter.verify(
-        code,
+        typed ? `${prelude}${code}` : code,
         [
             {
-                languageOptions: { ecmaVersion: 'latest' },
+                files: ['**/*.ts'],
+                languageOptions: {
+                    parser,
+                    parserOptions: {
+                        // Under CI the parser would otherwise build each program once, and every case here reuses the fixture file.
+                        disallowAutomaticSingleRunInference: true,
+                        project: './tsconfig.json',
+                        tsconfigRootDir: `${import.meta.dir}/fixtures`,
+                    },
+                },
                 plugins: { 'scripts-kit': plugin },
                 rules: { [`scripts-kit/${rule}`]: 'error' },
             },
         ],
+        `${import.meta.dir}/fixtures/file.ts`,
     ).map(({ message }) => message);
 }
 
@@ -41,39 +59,9 @@ describe('restricted-syntax', () => {
             'Use execa',
         ],
         [
-            'a misnamed execa instance',
-            'const git = execa({ cwd });',
-            'execa or run prefix',
-        ],
-        [
-            'a misnamed instance bound from run',
-            'const git = runQuiet({ cwd });',
-            'execa or run prefix',
-        ],
-        [
-            'execa with an argument array',
-            'execa(\'ls\', [\'-l\']);',
-            'as a template',
-        ],
-        [
-            'a bound execa with an argument array',
-            'execa({ cwd })(\'ls\', [\'-l\']);',
-            'as a template',
-        ],
-        [
-            'apt-get update without --error-on=any',
+            'apt-get update',
             'await run`apt-get update`;',
-            '--error-on=any',
-        ],
-        [
-            'quotes in an execa template',
-            'await execa`ls "a b"`;',
-            'do not interpret quotes',
-        ],
-        [
-            'the shell option',
-            'execa({ shell: true })`ls`;',
-            'shell',
+            'updateAptIndex',
         ],
         [
             'parseArgs',
@@ -117,7 +105,7 @@ describe('restricted-syntax', () => {
         ],
         [
             'writeFile with a mode',
-            'await path.writeFile(data, { mode: 0o600 });',
+            'await path.writeFile(data, { flag: \'w\', mode: 0o600 });',
             'umask',
         ],
         [
@@ -151,14 +139,29 @@ describe('restricted-syntax', () => {
             'by name',
         ],
         [
-            'fetch',
-            'await fetch(url);',
-            'fetch does not reject',
+            'mkdir with a numeric mode',
+            'await dir.mkdir(0o755);',
+            'umask',
         ],
         [
-            'axios without validateStatus',
-            'await axios.get(url);',
-            'Set validateStatus',
+            'apt-get update with options',
+            'await run`apt-get -o Acquire::Retries=3 update --error-on=any`;',
+            'updateAptIndex',
+        ],
+        [
+            'commander',
+            'import { Command } from \'commander\';',
+            'extra-typings',
+        ],
+        [
+            'mkdir with both recursive and a mode',
+            'await dir.mkdir({ recursive: true, mode: 0o700 });',
+            'umask',
+        ],
+        [
+            'fetch',
+            'await fetch(url);',
+            'fetch does not',
         ],
         [
             'createHash',
@@ -200,11 +203,6 @@ describe('restricted-syntax', () => {
             'console.log(1);',
             'logger',
         ],
-        [
-            'a misnamed Path',
-            'const config = new Path(\'/etc/a\');',
-            '...Dir',
-        ],
     ])(
         'should report %s',
         (_, code, message) => {
@@ -213,22 +211,6 @@ describe('restricted-syntax', () => {
     );
 
     it.each([
-        [
-            'an execa template',
-            'await execa`ls -l`;',
-        ],
-        [
-            'execa instance names and awaited results',
-            'const execaRepo = execa({ cwd });\nconst runQuiet = run({ stdio: \'ignore\' });\nconst result = await execa({ reject: false })`ls -l`;\nconst info = runtimeInfo({ cwd });\nconst { name } = execa({ cwd });\nrunner(\'a\', [\'b\']);',
-        ],
-        [
-            'apt-get update with --error-on=any',
-            'await run`apt-get update --error-on=any`;',
-        ],
-        [
-            'axios with validateStatus',
-            'await axios.get(url, { validateStatus: null });',
-        ],
         [
             'mkdir and writeFile without a mode',
             'await dir.mkdir();\nawait path.writeFile(data, { encoding: \'utf8\' });\nawait logPath.appendFile(line, { mode: 0o600 });',
@@ -242,12 +224,24 @@ describe('restricted-syntax', () => {
             'import { constants, existsSync } from \'node:fs\';\nimport { resolve, sep } from \'node:path\';\nimport { readFile } from \'./fs\';',
         ],
         [
-            'userInfo().homedir',
-            'userInfo().homedir;',
+            'writes that must not replace and a plain mkdir',
+            'await lockPath.writeFile(data, { flag: \'wx\', mode: 0o600 });\nawait lockDir.mkdir({ recursive: false });',
         ],
         [
-            'Path names',
-            'const configPath = new Path(\'/etc/a\');\nconst dataDir = new Path(\'/data\');',
+            'watch from node:fs',
+            'import { watch } from \'node:fs\';',
+        ],
+        [
+            'other apt-get commands',
+            'await run`apt-get install -y update-notifier`;\nawait run`chroot /mnt apt-get update`;\nawait run`git -C /etc/apt submodule update --init`;',
+        ],
+        [
+            'axios with its default status handling',
+            'await axios.get(url);',
+        ],
+        [
+            'userInfo().homedir',
+            'userInfo().homedir;',
         ],
         [
             'functions before statements',
@@ -257,60 +251,6 @@ describe('restricted-syntax', () => {
         'should allow %s',
         (_, code) => {
             expect(lint(code, 'restricted-syntax')).toEqual([]);
-        },
-    );
-});
-
-describe('entry-check-order', () => {
-    it('should report an argument check after assertRoot', () => {
-        expect(lint('const options = program.opts();\nconst [name] = program.processedArgs;\nassertRoot();\nif (options.yes && !name) throw new Error(\'a\');', 'entry-check-order')).toHaveLength(1);
-    });
-
-    it.each([
-        [
-            'a check before assertRoot',
-            'const options = program.opts();\nif (options.yes) throw new Error(\'a\');\nassertRoot();',
-        ],
-        [
-            'a check that awaits',
-            'const options = program.opts();\nassertRoot();\nif (options.a && !await dir.exists()) throw new Error(\'a\');',
-        ],
-        [
-            'a check that calls a function',
-            'const options = program.opts();\nassertRoot();\nif (!isValid(options.a)) throw new Error(\'a\');',
-        ],
-        [
-            'a check on a value set after assertRoot',
-            'const options = program.opts();\nassertRoot();\nconst sudo = ask();\nif (sudo && options.a) throw new Error(\'a\');',
-        ],
-        [
-            'a check with an else branch',
-            'const options = program.opts();\nassertRoot();\nif (options.a) throw new Error(\'a\');\nelse run();',
-        ],
-        [
-            'a message read after assertRoot',
-            'const bad = true;\nassertRoot();\nconst message = \'a\';\nif (bad) throw new Error(message);',
-        ],
-        [
-            'a variable written after assertRoot',
-            'let valid = false;\nassertRoot();\nvalid = true;\nif (!valid) throw new Error(\'a\');',
-        ],
-        [
-            'a parameter of the same name',
-            'function format(name) {}\nassertRoot();\nconst name = \'a\';\nif (!name) throw new Error(\'a\');',
-        ],
-        [
-            'an update in the check',
-            'const options = program.opts();\nassertRoot();\nif (++options.retries > 3) throw new Error(\'a\');',
-        ],
-        [
-            'a file without assertRoot',
-            'const options = program.opts();\nif (options.a) throw new Error(\'a\');',
-        ],
-    ])(
-        'should allow %s',
-        (_, code) => {
-            expect(lint(code, 'entry-check-order')).toEqual([]);
         },
     );
 });
@@ -326,12 +266,12 @@ describe('entry-command', () => {
             'await new Command().description(\'a\').action(async () => {}).parseAsync();',
         ],
         [
-            'parse in an async function taking the handler',
-            'async function main(handler) {\n    new Command().description(\'a\').action(handler).parse();\n}',
-        ],
-        [
             'a computed method call with an async function',
             'new Command().description(\'a\').parse();\nhandlers[action](async () => {});',
+        ],
+        [
+            'Path#parse beside an awaited parseAsync',
+            'const program = new Command().description(\'a\').action(async () => {});\nawait program.parseAsync();\nnew Path(\'/a\').parse();',
         ],
         [
             'parse with a synchronous action',
@@ -340,7 +280,7 @@ describe('entry-command', () => {
     ])(
         'should allow %s',
         (_, code) => {
-            expect(lint(code, 'entry-command')).toEqual([]);
+            expect(lint(code, 'entry-command', true)).toEqual([]);
         },
     );
 
@@ -376,6 +316,26 @@ describe('entry-command', () => {
             'parseAsync',
         ],
         [
+            'parse only on a Path',
+            'const program = new Command().description(\'a\');\nnew Path(\'/a\').parse();',
+            '.parse()',
+        ],
+        [
+            'parse with a promise-returning arrow function',
+            'async function install() {}\nnew Command().description(\'a\').action(() => install()).parse();',
+            'parseAsync',
+        ],
+        [
+            'parse given arguments',
+            'new Command().description(\'a\').parse([], { from: \'user\' });',
+            '.parse()',
+        ],
+        [
+            'a voided parseAsync with an async action',
+            'void new Command().description(\'a\').action(async () => {}).parseAsync();',
+            'parseAsync',
+        ],
+        [
             'without a description',
             'new Command().parse();',
             '.description()',
@@ -383,7 +343,7 @@ describe('entry-command', () => {
     ])(
         'should report %s',
         (_, code, message) => {
-            expect(lint(code, 'entry-command').map((actual) => actual.includes(message))).toEqual([true]);
+            expect(lint(code, 'entry-command', true).map((actual) => actual.includes(message))).toEqual([true]);
         },
     );
 });
@@ -427,5 +387,97 @@ describe('module-definitions-only', () => {
             true,
             true,
         ]);
+    });
+});
+
+describe('execa', () => {
+    it.each([
+        [
+            'execa with an argument array',
+            'await execa(\'ls\', [\'-l\']);',
+            'as a template',
+        ],
+        [
+            'a bound instance with an argument array',
+            'const git = execa({ cwd: \'/\' });\nawait git(\'ls\', [\'-l\']);',
+            'as a template',
+        ],
+        [
+            'execaSync with an argument array',
+            'execaSync(\'ls\', [\'-l\']);',
+            'as a template',
+        ],
+        [
+            'quotes in an execaSync template',
+            'execaSync`ls "a b"`;',
+            'do not interpret quotes',
+        ],
+        [
+            'the shell option',
+            'await execa({ shell: true })`ls`;',
+            'through a shell',
+        ],
+        [
+            'the shell option with a quoted key',
+            'await execa({ \'shell\': true })`ls`;',
+            'through a shell',
+        ],
+        [
+            '$ with an argument array',
+            'await $(\'ls\', [\'-l\']);',
+            'as a template',
+        ],
+        [
+            'quotes in a template of a bound instance',
+            'const git = execa({ cwd: \'/\' });\nawait git`ls "a b"`;',
+            'do not interpret quotes',
+        ],
+    ])(
+        'should report %s',
+        (_, code, message) => {
+            expect(lint(code, 'execa', true).map((actual) => actual.includes(message))).toEqual([true]);
+        },
+    );
+
+    it.each([
+        [
+            'templates and bound instances',
+            'const git = execa({ cwd: \'/\' });\nawait git`ls -l`;\nawait execa({ reject: false })`ls`;',
+        ],
+        [
+            'the shell option off and on other APIs',
+            'await execa({ shell: false })`ls`;\nconst server = { listen: (options: object) => options };\nserver.listen({ shell: true });',
+        ],
+        [
+            'look-alikes that are not execa',
+            'function runChecks(options: object) {\n    return [options];\n}\nconst results = runChecks({ offline: true });\nconst tag = (strings: TemplateStringsArray) => strings;\ntag`a "b"`;',
+        ],
+    ])(
+        'should allow %s',
+        (_, code) => {
+            expect(lint(code, 'execa', true)).toEqual([]);
+        },
+    );
+});
+
+describe('path-names', () => {
+    it.each([
+        [
+            'a misnamed Path',
+            'const config = new Path(\'/etc/a\');',
+        ],
+        [
+            'a misnamed joined Path',
+            'const etcDir = new Path(\'/etc\');\nexport const config = etcDir.join(\'a\');',
+        ],
+    ])(
+        'should report %s',
+        (_, code) => {
+            expect(lint(code, 'path-names', true)).toHaveLength(1);
+        },
+    );
+
+    it('should allow Path names and other values', () => {
+        expect(lint('const configPath = new Path(\'/etc/a\');\nconst dataDir = configPath.parent;\nconst config = \'a\';\nfunction f() {\n    const home = new Path(\'/home\');\n    return home;\n}', 'path-names', true)).toEqual([]);
     });
 });

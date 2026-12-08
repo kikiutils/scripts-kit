@@ -2,6 +2,10 @@ const topLevelFunctionCall = 'CallExpression[callee.type=/^(?:Arrow)?FunctionExp
 
 export const entryRestrictions = [
     {
+        message: 'Import Command from @commander-js/extra-typings, which types the options and arguments; commander itself types them as any.',
+        selector: 'ImportDeclaration[source.value="commander"]',
+    },
+    {
         message: 'Parse arguments with Command from @commander-js/extra-typings, so --help never runs the script and unknown options are rejected.',
         selector: [
             'ImportDeclaration[source.value=/^(?:node:)?util$/] > ImportSpecifier[imported.name="parseArgs"]',

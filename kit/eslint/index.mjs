@@ -30,6 +30,7 @@ export function createScriptsConfigs(
             name: 'scripts-kit/scripts',
             files,
             rules: {
+                'scripts-kit/execa': 'error',
                 'scripts-kit/no-entry-imports': [
                     'error',
                     {
@@ -37,6 +38,7 @@ export function createScriptsConfigs(
                         modules,
                     },
                 ],
+                'scripts-kit/path-names': 'error',
                 'scripts-kit/restricted-syntax': 'error',
             },
         },
@@ -50,7 +52,6 @@ export function createScriptsConfigs(
             files,
             ignores: modules,
             rules: {
-                'scripts-kit/entry-check-order': 'error',
                 'scripts-kit/entry-command': 'error',
                 'scripts-kit/entry-header': 'error',
             },
