@@ -1,10 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { Path } from '@kikiutils/shared/classes/path';
-import { execa } from 'execa';
 
 import { downloadVerified } from '../download';
-import { run } from '../exec';
+import {
+    execaParsed,
+    run,
+} from '../exec';
 
 const keyringsDir = new Path('/etc/apt/keyrings');
 const sourcesDir = new Path('/etc/apt/sources.list.d');
@@ -44,6 +46,6 @@ export async function configureAptRepository(repository: AptRepository) {
 /** A failed source fails here; otherwise the next install would silently use stale or distribution packages. */
 export async function updateAptIndex() {
     // The distribution's timers run apt too, soon after a first boot among other times, and apt fails on a held lock instead of waiting: apt-daily.service holds the index lock, apt-daily-upgrade.service the dpkg lock the install that follows needs. A oneshot unit is `activating` for as long as it runs.
-    while ((await execa({ reject: false })`systemctl is-active apt-daily.service apt-daily-upgrade.service`).stdout.split('\n').includes('activating')) await sleep(2000);
+    while ((await execaParsed({ reject: false })`systemctl is-active apt-daily.service apt-daily-upgrade.service`).stdout.split('\n').includes('activating')) await sleep(2000);
     await run`apt-get update --error-on=any`;
 }

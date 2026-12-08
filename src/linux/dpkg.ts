@@ -3,7 +3,7 @@ import { execa } from 'execa';
 import { execaParsed } from '../exec';
 
 export async function isPackageInstalled(name: string) {
-    const { stdout } = await execa({ reject: false })`dpkg-query --status ${name}`;
+    const { stdout } = await execaParsed({ reject: false })`dpkg-query --status ${name}`;
     return /^Status: \S+ ok installed$/m.test(stdout);
 }
 

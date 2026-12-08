@@ -4,6 +4,7 @@ import { moduleDefinitionsOnly } from './rules/module-definitions-only.mjs';
 import { noEntryImports } from './rules/no-entry-imports.mjs';
 import { restrictedSyntax } from './rules/restricted-syntax/index.mjs';
 
+/** @type {import('eslint').ESLint.Plugin} */
 export const plugin = {
     rules: {
         'entry-command': entryCommand,
