@@ -1,5 +1,5 @@
 // execa itself and the instances bound from it, which by convention are named after it or run.
-const execaTag = '/^(?:execa|run)/';
+const execaTag = '/^(?:execa|run)(?:[\\dA-Z]|$)/';
 
 export const executionRestrictions = [
     {
@@ -12,7 +12,7 @@ export const executionRestrictions = [
     },
     {
         message: 'Name an instance bound from execa with an execa or run prefix; the checks on its commands find it by that name.',
-        selector: `VariableDeclarator[init.type="CallExpression"][init.callee.name=${execaTag}][init.arguments.length=1][init.arguments.0.type="ObjectExpression"]:not([id.name=${execaTag}])`,
+        selector: `VariableDeclarator[id.type="Identifier"][init.type="CallExpression"][init.callee.name=${execaTag}][init.arguments.length=1][init.arguments.0.type="ObjectExpression"]:not([id.name=${execaTag}])`,
     },
     {
         message: 'Call execa as a template; the checks on its commands only read templates.',
