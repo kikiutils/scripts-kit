@@ -25,6 +25,9 @@ export const execa = {
                     if ((property.key?.name ?? property.key?.value) === 'shell' && property.value.value !== false) report(property, 'Pass arguments in an execa template instead of running through a shell, which reinterprets them.');
                 }
             },
+            'TaggedTemplateExpression > TemplateLiteral > TemplateElement:first-child[value.raw=/^\\s*(?:doas|pkexec|su|sudo)(?:\\s|$)/]': (node) => {
+                if (execaMethod.test(nameOf(node.parent.parent.tag))) report(node, 'Do not escalate from inside the script; call assertRoot() from @kikiutils/scripts-kit/system, so the whole script is run under sudo.');
+            },
             'TaggedTemplateExpression > TemplateLiteral > TemplateElement[value.raw=/["\']/]': (node) => {
                 if (execaMethod.test(nameOf(node.parent.parent.tag))) report(node, 'execa templates do not interpret quotes, which become part of the argument; pass a value that contains spaces as an interpolation instead.');
             },
