@@ -1,3 +1,47 @@
+// Members Path has as methods; the rest, such as constants or the Sync functions, stay importable. resolve is left out: Path.resolve appends a later absolute segment instead of starting over from it.
+const pathMethods = [
+    'access',
+    'appendFile',
+    'basename',
+    'chmod',
+    'chown',
+    'copyFile',
+    'cp',
+    'createReadStream',
+    'createWriteStream',
+    'dirname',
+    'exists',
+    'extname',
+    'format',
+    'glob',
+    'isAbsolute',
+    'join',
+    'lstat',
+    'mkdir',
+    'mkdtemp',
+    'normalize',
+    'open',
+    'opendir',
+    'parse',
+    'readFile',
+    'readdir',
+    'readlink',
+    'realpath',
+    'relative',
+    'rename',
+    'rm',
+    'rmdir',
+    'stat',
+    'symlink',
+    'toNamespacedPath',
+    'truncate',
+    'unlink',
+    'utimes',
+    'watch',
+    'writeFile',
+];
+
+const fsModule = 'ImportDeclaration[source.value=/^(?:node:)?(?:fs|fs\\/promises|path)$/]';
 const misnamedPath = 'VariableDeclarator[id.type="Identifier"][init.type="NewExpression"][init.callee.name="Path"]:not([id.name=/(?:Path|Paths|Dir|Dirs)$/])';
 
 export const runtimeRestrictions = [
@@ -12,6 +56,14 @@ export const runtimeRestrictions = [
     {
         message: 'The umask masks a mode given here, and a recursive mkdir creates the parent directories with the umask alone; create directories with makeDirectory(mode) and write files with replaceFile(data, mode) from Path. A mkdir that must fail on an existing directory, such as a lock, chmods after it instead.',
         selector: 'CallExpression:matches([callee.property.name=/^(?:mkdir|writeFile)(?:Sync)?$/], [callee.name=/^(?:mkdir|writeFile)(?:Sync)?$/]) > ObjectExpression > Property[key.name=/^(?:mode|recursive)$/]',
+    },
+    {
+        message: 'Use Path from @kikiutils/shared/classes/path, which has this as a method (Path.mkdtemp is static, symlink is symlinkTo), so every script handles paths one way.',
+        selector: `${fsModule} > ImportSpecifier[imported.name=/^(?:${pathMethods.join('|')})$/]`,
+    },
+    {
+        message: 'Import what Path lacks by name, from node:fs/promises or node:path, so the members Path has are reported; use Path from @kikiutils/shared/classes/path for the rest.',
+        selector: `${fsModule} > :matches(ImportDefaultSpecifier, ImportNamespaceSpecifier, ImportSpecifier[imported.name="default"])`,
     },
     {
         message: 'Request with axios and validateStatus: null, then check the status; fetch does not reject on an HTTP error, so its error page is read as data.',

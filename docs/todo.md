@@ -2,7 +2,6 @@
 
 ## lint 規則（需自訂規則或等下游實際寫腳本後評估）
 
-- [ ] 路徑與檔案操作改用 `@kikiutils/shared/classes/path` 的 `Path`：禁止從 `node:fs`、`node:fs/promises`、`node:path` 匯入 `Path` 已提供的成員（selector 依 `ImportSpecifier` 名稱，白名單只留 `Path` 沒有的，如 `mkdtemp`、`constants`）。
 
 ### `kit/RULES.md` 中可改由 lint 檢查的規範（做完就從 RULES 刪掉該條）
 

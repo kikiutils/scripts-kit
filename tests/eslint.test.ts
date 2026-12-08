@@ -131,6 +131,26 @@ describe('restricted-syntax', () => {
             'umask',
         ],
         [
+            'mkdtemp from node:fs/promises',
+            'import { mkdtemp } from \'node:fs/promises\';',
+            'Use Path',
+        ],
+        [
+            'join from node:path',
+            'import { join } from \'path\';',
+            'Use Path',
+        ],
+        [
+            'a namespace import of node:fs',
+            'import * as fs from \'node:fs\';',
+            'by name',
+        ],
+        [
+            'the default export of fs/promises by name',
+            'import { default as fsp } from \'fs/promises\';',
+            'by name',
+        ],
+        [
             'fetch',
             'await fetch(url);',
             'fetch does not reject',
@@ -216,6 +236,10 @@ describe('restricted-syntax', () => {
         [
             'templates without backticks in their text',
             `throw new Error(\`Run passwd \${name}; \${await execa\`id\`}.\`);\nconst help = '\`a\`';\nprogram.option('--strip <text>', 'strip delimiters', (value) => value.replaceAll('\`', ''));`,
+        ],
+        [
+            'members Path lacks',
+            'import { constants, existsSync } from \'node:fs\';\nimport { resolve, sep } from \'node:path\';\nimport { readFile } from \'./fs\';',
         ],
         [
             'userInfo().homedir',
