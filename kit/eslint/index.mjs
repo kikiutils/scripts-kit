@@ -19,9 +19,16 @@ export function createScriptsConfigs(
 ) {
     return [
         {
+            name: 'scripts-kit/plugin',
+            files: [
+                ...files,
+                ...modules,
+            ],
+            plugins: { 'scripts-kit': plugin },
+        },
+        {
             name: 'scripts-kit/scripts',
             files,
-            plugins: { 'scripts-kit': plugin },
             rules: {
                 'scripts-kit/no-entry-imports': [
                     'error',
@@ -36,14 +43,12 @@ export function createScriptsConfigs(
         {
             name: 'scripts-kit/modules',
             files: modules,
-            plugins: { 'scripts-kit': plugin },
             rules: { 'scripts-kit/module-definitions-only': 'error' },
         },
         {
             name: 'scripts-kit/entries',
             files,
             ignores: modules,
-            plugins: { 'scripts-kit': plugin },
             rules: {
                 'scripts-kit/entry-command': 'error',
                 'scripts-kit/entry-header': 'error',

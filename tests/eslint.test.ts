@@ -1,0 +1,257 @@
+import {
+    describe,
+    expect,
+    it,
+} from 'bun:test';
+
+import { Linter } from 'eslint';
+
+import { plugin } from '../kit/eslint/plugin.mjs';
+
+const linter = new Linter();
+
+function lint(code: string, rule: string) {
+    return linter.verify(
+        code,
+        [
+            {
+                languageOptions: { ecmaVersion: 'latest' },
+                plugins: { 'scripts-kit': plugin },
+                rules: { [`scripts-kit/${rule}`]: 'error' },
+            },
+        ],
+    ).map(({ message }) => message);
+}
+
+describe('restricted-syntax', () => {
+    it.each([
+        [
+            'bun $',
+            'import { $ } from \'bun\';',
+            'Use execa',
+        ],
+        [
+            'child_process',
+            'import { spawn } from \'node:child_process\';',
+            'Use execa',
+        ],
+        [
+            'Bun.spawn',
+            'Bun.spawn([\'ls\']);',
+            'Use execa',
+        ],
+        [
+            'execa with an argument array',
+            'execa(\'ls\', [\'-l\']);',
+            'as a template',
+        ],
+        [
+            'a bound execa with an argument array',
+            'execa({ cwd })(\'ls\', [\'-l\']);',
+            'as a template',
+        ],
+        [
+            'apt-get update without --error-on=any',
+            'await run`apt-get update`;',
+            '--error-on=any',
+        ],
+        [
+            'quotes in an execa template',
+            'await execa`ls "a b"`;',
+            'do not interpret quotes',
+        ],
+        [
+            'the shell option',
+            'execa({ shell: true })`ls`;',
+            'shell',
+        ],
+        [
+            'parseArgs',
+            'import { parseArgs } from \'node:util\';',
+            'Command from',
+        ],
+        [
+            'process.argv',
+            'process.argv;',
+            'Command from',
+        ],
+        [
+            'an IIFE',
+            '(async () => {})();',
+            'top level',
+        ],
+        [
+            'import.meta.main',
+            'if (import.meta.main) {}',
+            'import.meta.main',
+        ],
+        [
+            'a function after a statement',
+            'a();\nfunction f() {}',
+            'function',
+        ],
+        [
+            'process.exit',
+            'process.exit(1);',
+            'Throw an Error',
+        ],
+        [
+            'process.exitCode',
+            'process.exitCode = 1;',
+            'Throw an Error',
+        ],
+        [
+            'fetch',
+            'await fetch(url);',
+            'fetch does not reject',
+        ],
+        [
+            'axios without validateStatus',
+            'await axios.get(url);',
+            'Set validateStatus',
+        ],
+        [
+            'createHash',
+            'import { createHash } from \'node:crypto\';',
+            'crypto-hash',
+        ],
+        [
+            'process.cwd',
+            'process.cwd();',
+            'import.meta.dir',
+        ],
+        [
+            'os.homedir',
+            'import { homedir } from \'node:os\';',
+            'home directory',
+        ],
+        [
+            'HOME',
+            'process.env.HOME;',
+            'home directory',
+        ],
+        [
+            'console',
+            'console.log(1);',
+            'logger',
+        ],
+        [
+            'a misnamed Path',
+            'const config = new Path(\'/etc/a\');',
+            '...Dir',
+        ],
+    ])(
+        'should report %s',
+        (_, code, message) => {
+            expect(lint(code, 'restricted-syntax').map((actual) => actual.includes(message))).toEqual([true]);
+        },
+    );
+
+    it.each([
+        [
+            'an execa template',
+            'await execa`ls -l`;',
+        ],
+        [
+            'apt-get update with --error-on=any',
+            'await run`apt-get update --error-on=any`;',
+        ],
+        [
+            'axios with validateStatus',
+            'await axios.get(url, { validateStatus: null });',
+        ],
+        [
+            'userInfo().homedir',
+            'userInfo().homedir;',
+        ],
+        [
+            'Path names',
+            'const configPath = new Path(\'/etc/a\');\nconst dataDir = new Path(\'/data\');',
+        ],
+        [
+            'functions before statements',
+            'function f() {}\nf();',
+        ],
+    ])(
+        'should allow %s',
+        (_, code) => {
+            expect(lint(code, 'restricted-syntax')).toEqual([]);
+        },
+    );
+});
+
+describe('entry-command', () => {
+    it('should allow a described and parsed command', () => {
+        expect(lint('new Command().description(\'a\').parse();', 'entry-command')).toEqual([]);
+    });
+
+    it.each([
+        [
+            'without a command',
+            'a();',
+            'new Command()',
+        ],
+        [
+            'without parse',
+            'new Command().description(\'a\');',
+            '.parse()',
+        ],
+        [
+            'with only JSON.parse',
+            'new Command().description(\'a\');\nJSON.parse(s);',
+            '.parse()',
+        ],
+        [
+            'without a description',
+            'new Command().parse();',
+            '.description()',
+        ],
+    ])(
+        'should report %s',
+        (_, code, message) => {
+            expect(lint(code, 'entry-command').map((actual) => actual.includes(message))).toEqual([true]);
+        },
+    );
+});
+
+describe('entry-header', () => {
+    it('should allow a Usage line', () => {
+        expect(lint('// Usage: run.sh a.ts\n\na();', 'entry-header')).toEqual([]);
+    });
+
+    it.each([
+        [
+            'a shebang',
+            '#!/usr/bin/env bun\n// Usage: a\na();',
+            'Remove the shebang',
+        ],
+        [
+            'a missing Usage line',
+            '// Does things.\na();',
+            'Start the file',
+        ],
+        [
+            'comments after the Usage line',
+            '// Usage: a\n// More.\na();',
+            'Keep the header',
+        ],
+    ])(
+        'should report %s',
+        (_, code, message) => {
+            expect(lint(code, 'entry-header').map((actual) => actual.includes(message))).toEqual([true]);
+        },
+    );
+});
+
+describe('module-definitions-only', () => {
+    it('should allow declarations', () => {
+        expect(lint('import a from \'a\';\nexport const b = 1;\nfunction c() {}', 'module-definitions-only')).toEqual([]);
+    });
+
+    it('should report statements', () => {
+        expect(lint('a();\nif (b) {}', 'module-definitions-only').map((actual) => actual.startsWith('Modules only declare'))).toEqual([
+            true,
+            true,
+        ]);
+    });
+});

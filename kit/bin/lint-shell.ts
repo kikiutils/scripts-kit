@@ -7,7 +7,7 @@ import { execa } from 'execa';
 // The same test as the no-wrapped-comment rule of @kikiutils/eslint-config, which covers the TypeScript: a comment line that stops mid-sentence past where a hand wrap at 80 columns would break.
 const continuationPattern = /[\p{L}\p{N},'"`，、]$/u;
 const directivePattern = /^\s*(?:shellcheck\s|shfmt:)/;
-const labelPattern = /^\s*(?:[A-Z][\w-]*:(?:\s|$)|@\w)/;
+const labelPattern = /^\s*(?:[A-Z][\w-]*(?:\([^)]*\))?:(?:\s|$)|@\w)/;
 const listItemPattern = /^\s*(?:[-*+]|\d+[.)])\s/;
 const sentenceEndPattern = /[!.:;?。！：；？][)"'`]?$/;
 const wideCharPattern = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/;
@@ -51,7 +51,7 @@ function continues(lines: string[], index: number) {
     if (directivePattern.test(text!) || directivePattern.test(nextText!) || labelPattern.test(nextText!) || listItemPattern.test(nextText!) || /https?:\/\/\S+$/.test(text!)) return false;
     const leadingSpaces = (value: string) => value.length - value.trimStart().length;
     // A line ending a sentence does not continue it, and one with a # of its own is commented-out code.
-    if (leadingSpaces(text!) !== leadingSpaces(nextText!) || !continuationPattern.test(text!) || sentenceEndPattern.test(text!) || /\s#(?:\s|$)/.test(text!)) return false;
+    if (leadingSpaces(text!) !== leadingSpaces(nextText!) || !continuationPattern.test(text!) || sentenceEndPattern.test(text!) || /\s#(?:\s|$)/.test(text!) || /\s#(?:\s|$)/.test(nextText!)) return false;
     return getWidth(`${lines[index]!.trimEnd()} ${nextText!.trim().split(/\s/)[0]}`) > 80;
 }
 
