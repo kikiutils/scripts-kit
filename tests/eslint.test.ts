@@ -41,6 +41,16 @@ describe('restricted-syntax', () => {
             'Use execa',
         ],
         [
+            'a misnamed execa instance',
+            'const git = execa({ cwd });',
+            'execa or run prefix',
+        ],
+        [
+            'a misnamed instance bound from run',
+            'const git = runQuiet({ cwd });',
+            'execa or run prefix',
+        ],
+        [
             'execa with an argument array',
             'execa(\'ls\', [\'-l\']);',
             'as a template',
@@ -151,6 +161,10 @@ describe('restricted-syntax', () => {
         [
             'an execa template',
             'await execa`ls -l`;',
+        ],
+        [
+            'execa instance names and awaited results',
+            'const execaRepo = execa({ cwd });\nconst runQuiet = run({ stdio: \'ignore\' });\nconst result = await execa({ reject: false })`ls -l`;',
         ],
         [
             'apt-get update with --error-on=any',

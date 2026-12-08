@@ -10,7 +10,6 @@
 
 ### `kit/RULES.md` 中可改由 lint 檢查的規範（做完就從 RULES 刪掉該條）
 
-- [ ] execa 綁定實例的命名：`VariableDeclarator[init.type="CallExpression"][init.callee.name=/^(?:execa|run)/][init.arguments.length=1][init.arguments.0.type="ObjectExpression"]:not([id.name=/^(?:execa|run)/])`。訊息：以 `execa` 或 `run` 開頭命名，template 的檢查才認得。
 - [ ] 不自行提權：禁止以 `sudo` 為指令，`TaggedTemplateExpression > TemplateLiteral > TemplateElement[value.raw=/^\s*sudo\b/]` 與 `CallExpression[arguments.0.value="sudo"]`。訊息：需要 root 時報錯並說明，由使用者以 sudo 執行整支腳本。
 - [ ] kit 已提供的不另寫：在 kit 以外禁止重寫 helper 的特徵寫法，訊息指向對應模組。`execa({ stdio: 'inherit' })` 指向 `run`；`execa` 選項含 `env.LC_ALL` 指向 `execaParsed`；字串 `/etc/os-release` 指向 `readSupportedOsRelease`；template 中的 `apt-get update` 指向 `updateAptIndex`，取代現有的 `--error-on=any` 檢查。`process.getuid`、`Bun.which` 只比對「不符就 throw」的守衛句（`IfStatement > ThrowStatement`），各指向 `assertRoot`、`requireCommand`；條件分支裡的用法是正當的。kit 自己的 `kit/src` 不套用，需從 `createScriptsConfigs` 拆出或以 `ignores` 排除。lcas 改用 kit 模組之前，命中的多半是它自己的本地副本，屆時再量測。
 - [ ] async action 要用 `parseAsync`：`.parse()` 不等待 async 的 `.action()`，錯誤變成未處理的 rejection。在 `entry-command` 中，檔內有 `.action(async …)` 時，`.parse()` 改報要用 `await .parseAsync()`。

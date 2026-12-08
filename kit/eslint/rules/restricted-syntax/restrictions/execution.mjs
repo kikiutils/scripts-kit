@@ -11,6 +11,10 @@ export const executionRestrictions = [
         ].join(', '),
     },
     {
+        message: 'Name an instance bound from execa with an execa or run prefix; the checks on its commands find it by that name.',
+        selector: `VariableDeclarator[init.type="CallExpression"][init.callee.name=${execaTag}][init.arguments.length=1][init.arguments.0.type="ObjectExpression"]:not([id.name=${execaTag}])`,
+    },
+    {
         message: 'Call execa as a template; the checks on its commands only read templates.',
         selector: `CallExpression:matches([callee.name=${execaTag}], [callee.callee.name=${execaTag}])[arguments.1.type="ArrayExpression"]`,
     },
