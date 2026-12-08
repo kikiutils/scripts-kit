@@ -50,6 +50,7 @@ export function createScriptsConfigs(
             files,
             ignores: modules,
             rules: {
+                'scripts-kit/entry-check-order': 'error',
                 'scripts-kit/entry-command': 'error',
                 'scripts-kit/entry-header': 'error',
             },
