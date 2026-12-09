@@ -1,0 +1,87 @@
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+} from 'bun:test';
+
+import { resolveValue } from '../kit/src/prompt';
+
+const env = 'SCRIPTS_KIT_TEST_VALUE';
+const message = 'Domain';
+const validate = (value: string) => value.includes('.') ? undefined : 'Not a domain.';
+
+// Without a terminal, as under cloud-init or CI, the function must resolve or fail without prompting.
+const originalIsTTY = process.stdin.isTTY;
+beforeEach(() => {
+    process.stdin.isTTY = false;
+    delete process.env[env];
+});
+
+afterEach(() => {
+    process.stdin.isTTY = originalIsTTY;
+    delete process.env[env];
+});
+
+describe('resolveValue without a terminal', () => {
+    it('returns a valid given value', async () => {
+        expect(await resolveValue({
+            env,
+            message,
+            validate,
+            value: 'example.com',
+        })).toBe('example.com');
+    });
+
+    it('rejects an invalid given value', async () => {
+        await expect(resolveValue({
+            message,
+            validate,
+            value: 'example',
+        })).rejects.toThrow('Domain: Not a domain.');
+    });
+
+    it('prefers the given value over the environment', async () => {
+        process.env[env] = 'env.example.com';
+        expect(await resolveValue({
+            env,
+            message,
+            value: 'example.com',
+        })).toBe('example.com');
+    });
+
+    it('takes and validates the environment variable', async () => {
+        process.env[env] = 'env.example.com';
+        expect(await resolveValue({
+            default: 'default.example.com',
+            env,
+            message,
+            validate,
+        })).toBe('env.example.com');
+
+        process.env[env] = 'example';
+        await expect(resolveValue({
+            env,
+            message,
+            validate,
+        })).rejects.toThrow('Domain: Not a domain.');
+    });
+
+    it('falls back to the default', async () => {
+        expect(await resolveValue({
+            default: 'default.example.com',
+            env,
+            message,
+        })).toBe('default.example.com');
+    });
+
+    it('fails naming the environment variable when nothing resolves', async () => {
+        await expect(resolveValue({
+            env,
+            message,
+        })).rejects.toThrow(`Domain is required; set ${env}.`);
+
+        await expect(resolveValue({ message })).rejects.toThrow('Domain is required.');
+    });
+});

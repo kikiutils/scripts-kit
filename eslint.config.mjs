@@ -16,4 +16,11 @@ export default antfu(
             'scripts/libs/**/*.ts',
         ],
     ),
+    {
+        files: ['tests/**/*.ts'],
+        rules: {
+            // bun-types declares the rejects and resolves matchers as returning void, but they return a promise that must be awaited for a failure to fail the test.
+            'ts/await-thenable': 'off',
+        },
+    },
 );
