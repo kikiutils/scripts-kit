@@ -6,7 +6,10 @@ import {
     it,
 } from 'bun:test';
 
-import { resolveValue } from '../kit/src/prompt';
+import {
+    resolveValue,
+    selectItems,
+} from '../kit/src/prompt';
 
 const env = 'SCRIPTS_KIT_TEST_VALUE';
 const message = 'Domain';
@@ -83,5 +86,74 @@ describe('resolveValue without a terminal', () => {
         })).rejects.toThrow(`Domain is required; set ${env}.`);
 
         await expect(resolveValue({ message })).rejects.toThrow('Domain is required.');
+    });
+});
+
+describe('selectItems without a terminal', () => {
+    const choices = [
+        'a',
+        'b',
+        'c',
+    ];
+
+    it('returns the named choices in the order of the choices', async () => {
+        expect(await selectItems({
+            choices,
+            message: 'Services',
+            names: [
+                'c',
+                'a',
+            ],
+        })).toEqual([
+            'a',
+            'c',
+        ]);
+    });
+
+    it('returns every choice with all', async () => {
+        expect(await selectItems({
+            all: true,
+            choices,
+            message: 'Services',
+            names: [],
+        })).toEqual(choices);
+    });
+
+    it('rejects unknown names, even without choices', async () => {
+        await expect(selectItems({
+            choices,
+            message: 'Services',
+            names: ['d'],
+        })).rejects.toThrow('Services: unknown d; choose from a, b, c.');
+
+        await expect(selectItems({
+            choices: [],
+            message: 'Services',
+            names: ['d'],
+        })).rejects.toThrow('Services: unknown d; choose from none.');
+    });
+
+    it('returns nothing without prompting when there is nothing to choose', async () => {
+        process.stdin.isTTY = true;
+        expect(await selectItems({
+            choices: [],
+            message: 'Services',
+            names: [],
+        })).toEqual([]);
+    });
+
+    it('rejects all together with names, and neither', async () => {
+        await expect(selectItems({
+            all: true,
+            choices,
+            message: 'Services',
+            names: ['a'],
+        })).rejects.toThrow('Services: pass either -a or names, not both.');
+
+        await expect(selectItems({
+            choices,
+            message: 'Services',
+            names: [],
+        })).rejects.toThrow('Services: no terminal to ask on; pass -a or names.');
     });
 });
