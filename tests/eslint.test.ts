@@ -74,6 +74,16 @@ describe('restricted-syntax', () => {
             'Command from',
         ],
         [
+            'destructured opts()',
+            'const { yes } = new Command().option(\'--yes\').parse().opts();',
+            'opts()',
+        ],
+        [
+            'opts() under another name',
+            'const opts = program.opts();',
+            'opts()',
+        ],
+        [
             'an IIFE',
             '(async () => {})();',
             'top level',
@@ -242,6 +252,10 @@ describe('restricted-syntax', () => {
         [
             'userInfo().homedir',
             'userInfo().homedir;',
+        ],
+        [
+            'opts() stored as options',
+            'const options = new Command().option(\'--yes\').parse().opts();\noptions.yes;',
         ],
         [
             'functions before statements',
