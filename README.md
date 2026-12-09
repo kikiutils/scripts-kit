@@ -12,7 +12,7 @@ git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit di
 
 `package.json` 加入 `"workspaces": ["scripts/kit"]` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`；pnpm 改在 `pnpm-workspace.yaml` 的 `packages` 加入。腳本直接 import 的套件（execa、axios、`@commander-js/extra-typings` 與它的 peer `commander` 等）列在下游自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
 
-執行：`scripts/kit/run.sh scripts/<name>.ts`。`node_modules` 不存在或與 `bun.lock` 不一致時會先以 `bun install --frozen-lockfile` 安裝；以 `sudo` 執行時裝出來的檔案屬於 root。
+執行：`scripts/kit/run.sh scripts/<name>.ts`。`node_modules` 不存在或與 `bun.lock` 不一致時會先以 `bun install --frozen-lockfile` 安裝；以 `sudo` 執行時裝出來的檔案屬於 root。Windows 只支援 x64，需安裝 Git for Windows，在 Git Bash（或 MSYS2）中執行。
 
 ### lint
 
