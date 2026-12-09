@@ -5,11 +5,16 @@
 ## 下游導入
 
 ```bash
+# git subtree 需要至少一個 commit。
 git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit dist --squash
+cp -rn scripts/kit/template/. .
+./install-dependencies.sh
 ```
 
-- `package.json` 加入 `"workspaces": ["scripts/kit"]` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`，以 Bun 管理依賴。腳本直接 import 的套件（execa、axios、`@commander-js/extra-typings` 與 peer `commander` 等）也列在下游自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
-- `eslint.config.mjs` 加入 `createScriptsConfigs(腳本 glob, 模組 glob)`（`@kikiutils/scripts-kit/eslint`），並把 `scripts/kit/**` 列入 `ignores`，否則其中的檔案會被當成下游的入口檔。模組 glob（預設 `scripts/libs/`、`scripts/constants/`）是被匯入而不直接執行的檔案，腳本 glob（預設 `scripts/**/*.ts`）中其餘的就是入口檔。
+[`kit/template/`](kit/template) 是根目錄的起始檔（含 editorconfig、Git 與 VS Code 設定、權限腳本），`cp -n` 不覆蓋既有檔案，已有的檔案需在 `./install-dependencies.sh` 前對照手動合併：
+
+- `package.json`：`workspaces` 與 devDependency `"@kikiutils/scripts-kit": "workspace:*"`，以 Bun 管理依賴。腳本直接 import 的套件（execa、`@commander-js/extra-typings` 與 peer `commander` 等）也列在下游自己的 `package.json`：isolated linker 下，kit 的 dependencies 只有 kit 內的檔案能匯入。
+- `eslint.config.mjs`：`createScriptsConfigs(腳本 glob, 模組 glob)`，並把 `scripts/kit/**` 列入 `ignores`，否則其中的檔案會被當成下游的入口檔。模組 glob（預設 `scripts/libs/`、`scripts/constants/`）是被匯入而不直接執行的檔案，腳本 glob（預設 `scripts/**/*.ts`）中其餘的就是入口檔。
 - `lint` 在 eslint 之後接 `bun scripts/kit/bin/lint-shell.ts`（`lint:fix` 加 `--fix`，略過路徑用 `--exclude`），以 PATH 上的 `shellcheck`、`shfmt` 檢查 Git 未忽略的 `*.sh`。
 
 ## 使用
