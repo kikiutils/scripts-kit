@@ -21,6 +21,10 @@ git subtree add --prefix scripts/kit https://github.com/kikiutils/scripts-kit di
 - 腳本 glob 預設 `scripts/**/*.ts`。模組 glob 是被匯入而不直接執行的檔案，預設 `scripts/libs/` 與 `scripts/constants/`；腳本 glob 中沒被它涵蓋的就是入口檔。
 - `package.json` 的 `lint` 在 eslint 之後接 `bun scripts/kit/bin/lint-shell.ts`（`lint:fix` 加 `--fix`），以 `shellcheck` 與 `shfmt` 檢查未被 ignore 的 `*.sh`；要略過的路徑用 `--exclude`。
 
+## 更新 Bun
+
+`kit/run.sh scripts/update-bun.ts`：把 `kit/bun/` 固定到最新 release。下游在下次 `update.sh` 後首次執行時下載新版。
+
 ## 發佈
 
 `kit/run.sh scripts/publish.ts`：由 `main` 更新 `dist`，再一起 push 到 origin。
