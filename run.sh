@@ -93,9 +93,9 @@ install_bun() (
         error "Downloaded Bun reports version ${actual}, expected ${version}"
     fi
 
-    # Bun acts as bunx when invoked by that name; on Windows through a copy, which MSYS makes of a symbolic link anyway. bun is moved last because its presence marks a complete install.
+    # Bun acts as bunx when invoked by that name; on Windows through a hard link, as MSYS would make a symbolic link a full copy. bun is moved last because its presence marks a complete install.
     if [ -n "${exe}" ]; then
-        cp -- "${bin}" "${tmp}/bunx${exe}"
+        ln -- "${bin}" "${tmp}/bunx${exe}"
     else
         ln -s bun "${tmp}/bunx"
     fi
