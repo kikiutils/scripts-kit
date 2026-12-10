@@ -9,7 +9,7 @@ import { Linter } from 'eslint';
 
 import { plugin } from '../kit/eslint/plugin.mjs';
 
-const linter = new Linter();
+const fixturesDir = `${import.meta.dir}/fixtures`;
 // Declarations the type-aware rules resolve; the fixture file only gives the code a place in the project.
 const prelude = [
     'import { Command } from \'@commander-js/extra-typings\';',
@@ -18,8 +18,23 @@ const prelude = [
     '',
 ].join('\n');
 
-function lint(code: string, rule: string, typed = false) {
-    return linter.verify(
+interface LintOptions {
+    /** The directory ESLint was started from. */
+    cwd?: string;
+    options?: unknown[];
+    typed?: boolean;
+}
+
+function lint(
+    code: string,
+    rule: string,
+    {
+        cwd,
+        options = [],
+        typed,
+    }: LintOptions = {},
+) {
+    return new Linter({ cwd }).verify(
         typed ? `${prelude}${code}` : code,
         [
             {
@@ -30,14 +45,19 @@ function lint(code: string, rule: string, typed = false) {
                         // Under CI the parser would otherwise build each program once, and every case here reuses the fixture file.
                         disallowAutomaticSingleRunInference: true,
                         project: './tsconfig.json',
-                        tsconfigRootDir: `${import.meta.dir}/fixtures`,
+                        tsconfigRootDir: fixturesDir,
                     },
                 },
                 plugins: { 'scripts-kit': plugin },
-                rules: { [`scripts-kit/${rule}`]: 'error' },
+                rules: {
+                    [`scripts-kit/${rule}`]: [
+                        'error',
+                        ...options,
+                    ],
+                },
             },
         ],
-        `${import.meta.dir}/fixtures/file.ts`,
+        `${fixturesDir}/file.ts`,
     ).map(({ message }) => message);
 }
 
@@ -314,7 +334,7 @@ describe('entry-command', () => {
     ])(
         'should allow %s',
         (_, code) => {
-            expect(lint(code, 'entry-command', true)).toEqual([]);
+            expect(lint(code, 'entry-command', { typed: true })).toEqual([]);
         },
     );
 
@@ -377,7 +397,7 @@ describe('entry-command', () => {
     ])(
         'should report %s',
         (_, code, message) => {
-            expect(lint(code, 'entry-command', true).map((actual) => actual.includes(message))).toEqual([true]);
+            expect(lint(code, 'entry-command', { typed: true }).map((actual) => actual.includes(message))).toEqual([true]);
         },
     );
 });
@@ -479,7 +499,7 @@ describe('execa', () => {
     ])(
         'should report %s',
         (_, code, message) => {
-            expect(lint(code, 'execa', true).map((actual) => actual.includes(message))).toEqual([true]);
+            expect(lint(code, 'execa', { typed: true }).map((actual) => actual.includes(message))).toEqual([true]);
         },
     );
 
@@ -503,7 +523,7 @@ describe('execa', () => {
     ])(
         'should allow %s',
         (_, code) => {
-            expect(lint(code, 'execa', true)).toEqual([]);
+            expect(lint(code, 'execa', { typed: true })).toEqual([]);
         },
     );
 });
@@ -521,11 +541,58 @@ describe('path-names', () => {
     ])(
         'should report %s',
         (_, code) => {
-            expect(lint(code, 'path-names', true)).toHaveLength(1);
+            expect(lint(code, 'path-names', { typed: true })).toHaveLength(1);
         },
     );
 
     it('should allow Path names and other values', () => {
-        expect(lint('const configPath = new Path(\'/etc/a\');\nconst dataDir = configPath.parent;\nconst config = \'a\';\nfunction f() {\n    const home = new Path(\'/home\');\n    return home;\n}', 'path-names', true)).toEqual([]);
+        expect(lint('const configPath = new Path(\'/etc/a\');\nconst dataDir = configPath.parent;\nconst config = \'a\';\nfunction f() {\n    const home = new Path(\'/home\');\n    return home;\n}', 'path-names', { typed: true })).toEqual([]);
+    });
+});
+
+describe('no-entry-imports', () => {
+    const options = [
+        {
+            files: [
+                'kit/src/**/*.ts',
+                'scripts/**/*.ts',
+                'tests/fixtures/**/*.ts',
+            ],
+            modules: ['kit/src/**/*.ts'],
+        },
+    ];
+
+    it.each([
+        [
+            'the config directory',
+            `${import.meta.dir}/..`,
+        ],
+        [
+            'below the config directory',
+            fixturesDir,
+        ],
+    ])(
+        'should report imports of entry files when ESLint runs from %s',
+        (_, cwd) => {
+            expect(lint(
+                'import \'../../scripts/publish.ts\';\nexport * from \'../../scripts/publish\';\nexport { a } from \'./entry/index.ts\';\nawait import(\'./entry\');',
+                'no-entry-imports',
+                {
+                    cwd,
+                    options,
+                },
+            )).toHaveLength(4);
+        },
+    );
+
+    it('should allow modules, packages and paths that do not resolve', () => {
+        expect(lint(
+            'import { logger } from \'../../kit/src/logger\';\nimport \'entry\';\nimport \'./missing\';',
+            'no-entry-imports',
+            {
+                cwd: `${import.meta.dir}/..`,
+                options,
+            },
+        )).toEqual([]);
     });
 });

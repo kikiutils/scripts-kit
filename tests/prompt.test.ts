@@ -7,6 +7,7 @@ import {
 } from 'bun:test';
 
 import {
+    confirm,
     resolveValue,
     selectItems,
 } from '../kit/src/prompt';
@@ -69,6 +70,23 @@ describe('resolveValue without a terminal', () => {
             message,
             validate,
         })).rejects.toThrow('Domain: Not a domain.');
+    });
+
+    it('treats an empty given value or environment variable as none', async () => {
+        process.env[env] = 'env.example.com';
+        expect(await resolveValue({
+            env,
+            message,
+            value: '',
+        })).toBe('env.example.com');
+
+        process.env[env] = '';
+        expect(await resolveValue({
+            default: 'default.example.com',
+            env,
+            message,
+            value: '',
+        })).toBe('default.example.com');
     });
 
     it('falls back to the default', async () => {
@@ -191,5 +209,18 @@ describe('selectItems without a terminal', () => {
             message: 'Services',
             names: [],
         })).rejects.toThrow('Services: no terminal to ask on; pass -a or names.');
+    });
+});
+
+describe('confirm without a terminal', () => {
+    it('agrees with yes', async () => {
+        expect(await confirm({
+            message: 'Remove the user?',
+            yes: true,
+        })).toBe(true);
+    });
+
+    it('fails pointing to --yes instead of asking', async () => {
+        await expect(confirm({ message: 'Remove the user?' })).rejects.toThrow('No terminal to ask on; pass --yes to agree to: Remove the user?.');
     });
 });
