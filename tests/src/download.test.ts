@@ -8,7 +8,7 @@ import {
 import {
     downloadGithubReleaseAsset,
     downloadVerified,
-} from '../kit/src/download';
+} from '../../kit/src/download';
 
 const body = new TextEncoder().encode('asset');
 const bodySha256 = new Bun.CryptoHasher('sha256').update(body).digest('hex');

@@ -10,7 +10,7 @@ import {
     confirm,
     resolveValue,
     selectItems,
-} from '../kit/src/prompt';
+} from '../../kit/src/prompt';
 
 const env = 'SCRIPTS_KIT_TEST_VALUE';
 const message = 'Domain';
