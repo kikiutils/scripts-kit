@@ -117,6 +117,11 @@ export const runtimeRestrictions = [
         selector: String.raw`ImportDeclaration[source.value=/^(?:node:)?net$/] > ImportSpecifier[imported.name=/^(?:Socket|connect|createConnection)$/]`,
     },
     {
+        message: 'Take the repository root and scripts/ from kitPaths.projectDir and kitPaths.scriptsDir (import * as kitPaths from @kikiutils/scripts-kit/constants/paths) instead of climbing from this file, which breaks when the file moves.',
+        // Only climbing: a path to a file beside this one stays relative to it.
+        selector: String.raw`NewExpression[callee.name="Path"][arguments.0.object.type="MetaProperty"][arguments.0.property.name="dir"]:has(> Literal[value=/(?:^|\/)\.\.(?:\/|$)/])`,
+    },
+    {
         message: 'Log through the logger from @kikiutils/scripts-kit/logger, so every script shares one output format.',
         selector: 'MemberExpression[object.name="console"]',
     },
