@@ -73,11 +73,9 @@ export async function configureAptRepository(repository: AptRepository) {
         0o644,
     );
 
-    const preferencePath = preferencesDir.join(repository.name);
+    // Only written, never removed here: without a pin, a preferences file of that name is the administrator's.
     if (repository.pin) {
-        await preferencePath.replaceFile(`Package: ${repository.pin.packages}\nPin: origin ${new URL(repository.uri).hostname}\nPin-Priority: ${repository.pin.priority}\n`, 0o644);
-    } else {
-        await preferencePath.rm({ force: true });
+        await preferencesDir.join(repository.name).replaceFile(`Package: ${repository.pin.packages}\nPin: origin ${new URL(repository.uri).hostname}\nPin-Priority: ${repository.pin.priority}\n`, 0o644);
     }
 }
 
