@@ -99,6 +99,20 @@ export const runtimeRestrictions = [
         ].map((text) => `:matches(NewExpression[callee.name=/Error$/], CallExpression[callee.object.name="logger"], CallExpression[callee.property.name=/^(?:argument|description|option|requiredOption)$/]) > ${text}`).join(', '),
     },
     {
+        message: 'Poll with waitUntil from @kikiutils/scripts-kit/wait instead of sleeping in a loop; it keeps the interval and the deadline in one place and tells whether the check held.',
+        // Only a sleep that is itself a statement of the loop body: one in a callback, a nested loop or a branch may serve another purpose. Not for...of, for...in or a for over an array's indices, whose sleeps usually space out work on each item. The Promise form is the one whose executor only hands its own callback to setTimeout; one that also listens for an event, or runs work in the timer, does more than sleep.
+        selector: [
+            'BlockStatement.body > ExpressionStatement',
+            'ExpressionStatement.body',
+        ].flatMap((statement) => [
+            'CallExpression.argument[callee.object.name="Bun"][callee.property.name="sleep"]',
+            'CallExpression.argument[callee.name=/^(?:setTimeout|sleep)$/]',
+            // Down to the setTimeout call, which is reported: esquery does not match a :has with more than one child step.
+            'NewExpression.argument[callee.name="Promise"] > :function.arguments > CallExpression.body[callee.name="setTimeout"][arguments.0.type="Identifier"]',
+            'NewExpression.argument[callee.name="Promise"] > :function.arguments > BlockStatement.body[body.length=1] > ExpressionStatement > CallExpression.expression[callee.name="setTimeout"][arguments.0.type="Identifier"]',
+        ].map((sleep) => `:matches(DoWhileStatement, ForStatement:not([test.right.property.name="length"]), WhileStatement) > ${statement} > AwaitExpression.expression > ${sleep}`)).join(', '),
+    },
+    {
         message: 'Log through the logger from @kikiutils/scripts-kit/logger, so every script shares one output format.',
         selector: 'MemberExpression[object.name="console"]',
     },

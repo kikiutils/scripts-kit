@@ -109,6 +109,31 @@ describe('restricted-syntax', () => {
             'backticks',
         ],
         [
+            'Bun.sleep in a while loop',
+            'while (!await ready()) await Bun.sleep(500);',
+            'waitUntil',
+        ],
+        [
+            'setTimeout from node:timers/promises in a for loop',
+            'for (let attempt = 0; !await ready(); attempt++) await setTimeout(100);',
+            'waitUntil',
+        ],
+        [
+            'a sleep alias in a do...while loop',
+            'do {\n    await sleep(100);\n} while (!await ready());',
+            'waitUntil',
+        ],
+        [
+            'a promise resolved by setTimeout in a for loop',
+            'for (;;) {\n    if (await ready()) break;\n    await new Promise((resolve) => setTimeout(resolve, 100));\n}',
+            'waitUntil',
+        ],
+        [
+            'a promise around setTimeout in a while loop',
+            'while (!await ready()) {\n    await new Promise((resolve) => {\n        setTimeout(resolve, 100);\n    });\n}',
+            'waitUntil',
+        ],
+        [
             'console',
             'console.log(1);',
             'logger',
@@ -148,6 +173,22 @@ describe('restricted-syntax', () => {
         [
             'userInfo().homedir',
             'userInfo().homedir;',
+        ],
+        [
+            'sleeps spacing out work on each item, and outside loops',
+            'for (const host of hosts) {\n    await ping(host);\n    await Bun.sleep(100);\n}\nawait Bun.sleep(100);\nwhile (!await ready()) await check();',
+        ],
+        [
+            'sleeps in a loop that are not its own statements',
+            'while (running) {\n    for (const host of hosts) await Bun.sleep(100);\n    if (failed) await sleep(1000);\n    queue.push(async () => await Bun.sleep(100));\n}\nfor (await Bun.sleep(100); !done;) step();',
+        ],
+        [
+            'timers that do more than resolve, and a for over array indices',
+            'while (queue.length) await new Promise((resolve, reject) => setTimeout(() => send(queue.shift()).then(resolve, reject), 100));\nfor (let i = 0; i < batches.length; i++) {\n    await upload(batches[i]);\n    await Bun.sleep(100);\n}',
+        ],
+        [
+            'a promise that uses setTimeout as a timeout',
+            'while (!done) await new Promise((resolve, reject) => {\n    socket.once(\'data\', resolve);\n    setTimeout(reject, 1000);\n});',
         ],
     ])(
         'should allow %s',
