@@ -1,44 +1,22 @@
-// Members Path has as methods; the rest, such as constants or the Sync functions, stay importable. node:fs watch is left out, as Path#watch is the async iterator of node:fs/promises without the callback form, and so is resolve: Path.resolve appends a later absolute segment instead of starting over from it.
+import * as fs from 'node:fs';
+import * as fsPromises from 'node:fs/promises';
+import * as path from 'node:path';
+
+import { Path } from '@kikiutils/shared/classes/path';
+
+const nodePathExports = new Set([
+    ...Object.keys(fs),
+    ...Object.keys(fsPromises),
+    ...Object.keys(path),
+]);
+
+// Read from Path, so its new methods are covered; the rest, such as constants or the Sync functions, stay importable. node:fs watch is left out, as Path#watch is the async iterator of node:fs/promises without the callback form, and so is resolve: Path.resolve appends a later absolute segment instead of starting over from it. symlink is Path#symlinkTo.
 const pathMethods = [
-    'access',
-    'appendFile',
-    'basename',
-    'chmod',
-    'chown',
-    'copyFile',
-    'cp',
-    'createReadStream',
-    'createWriteStream',
-    'dirname',
-    'exists',
-    'extname',
-    'format',
-    'glob',
-    'isAbsolute',
-    'join',
-    'lstat',
-    'mkdir',
-    'mkdtemp',
-    'normalize',
-    'open',
-    'opendir',
-    'parse',
-    'readFile',
-    'readdir',
-    'readlink',
-    'realpath',
-    'relative',
-    'rename',
-    'rm',
-    'rmdir',
-    'stat',
-    'symlink',
-    'toNamespacedPath',
-    'truncate',
-    'unlink',
-    'utimes',
-    'writeFile',
-];
+    ...new Set([
+        ...Object.getOwnPropertyNames(Path),
+        ...Object.getOwnPropertyNames(Path.prototype),
+    ]),
+].filter((name) => nodePathExports.has(name) && name !== 'resolve' && name !== 'watch').concat('symlink').sort();
 
 const fsModule = 'ImportDeclaration[source.value=/^(?:node:)?(?:fs|fs\\/promises|path)$/]';
 
