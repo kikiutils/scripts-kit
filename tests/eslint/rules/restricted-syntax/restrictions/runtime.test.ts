@@ -44,6 +44,16 @@ describe('restricted-syntax', () => {
             'Use Path',
         ],
         [
+            'mkdtempDisposable from node:fs/promises',
+            'import { mkdtempDisposable } from \'node:fs/promises\';',
+            'Use Path',
+        ],
+        [
+            'symlink from node:fs',
+            'import { symlink } from \'node:fs\';',
+            'Use Path',
+        ],
+        [
             'join from node:path',
             'import { join } from \'path\';',
             'Use Path',
