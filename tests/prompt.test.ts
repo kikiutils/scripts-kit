@@ -87,6 +87,42 @@ describe('resolveValue without a terminal', () => {
 
         await expect(resolveValue({ message })).rejects.toThrow('Domain is required.');
     });
+
+    it('resolves to undefined when not required and nothing resolves', async () => {
+        expect(await resolveValue({
+            env,
+            message,
+            required: false,
+        })).toBeUndefined();
+    });
+
+    it('checks the default like any other value, without showing it', async () => {
+        await expect(resolveValue({
+            default: 'secret-default',
+            message,
+            secret: true,
+            validate,
+        })).rejects.toThrow(/^Domain: Not a domain\.$/);
+    });
+
+    it('accepts only the choices', async () => {
+        const choices = [
+            'yes',
+            'no',
+        ];
+
+        expect(await resolveValue({
+            choices,
+            message,
+            value: 'no',
+        })).toBe('no');
+
+        await expect(resolveValue({
+            choices,
+            message,
+            value: 'maybe',
+        })).rejects.toThrow('Domain: Choose one of yes, no.');
+    });
 });
 
 describe('selectItems without a terminal', () => {

@@ -159,6 +159,26 @@ describe('restricted-syntax', () => {
             'updateAptIndex',
         ],
         [
+            'apt-get install',
+            'await run`apt-get install -y --no-install-recommends fail2ban`;',
+            'installPackages',
+        ],
+        [
+            'apt-get purge',
+            'await run`apt-get purge -y sysstat`;',
+            'purgePackages',
+        ],
+        [
+            'a simulated purge',
+            'await run`apt-get -s purge --autoremove sysstat`;',
+            'simulatePurge',
+        ],
+        [
+            'apt-get install after interpolated options',
+            `await run\`apt-get \${options} install -y fail2ban\`;`,
+            'installPackages',
+        ],
+        [
             'commander',
             'import { Command } from \'commander\';',
             'extra-typings',
@@ -243,7 +263,7 @@ describe('restricted-syntax', () => {
         ],
         [
             'other apt-get commands',
-            'await run`apt-get install -y update-notifier`;\nawait run`chroot /mnt apt-get update`;\nawait run`git -C /etc/apt submodule update --init`;',
+            'await run`apt-get upgrade -y`;\nawait run`apt-get remove -y sysstat`;\nawait run`chroot /mnt apt-get update`;\nawait run`git -C /etc/apt submodule update --init`;',
         ],
         [
             'axios with its default status handling',
