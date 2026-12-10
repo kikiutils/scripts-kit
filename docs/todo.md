@@ -12,5 +12,3 @@
   - `tar -x`／`--extract` → `files` 的 `extractTar`／`replaceDirectoryFromArchive`
   - `cargo binstall`、`cargo install` → `cargo` 的 `installCargoTools`
   - 例外：kit 自身的包裝以 `eslint-disable-next-line` 註明，同 `updateAptIndex`。
-- [ ] `kit/eslint` 規則 `path-names` 或 restricted-syntax：`new Path(import.meta.dir, '..', ...)` 這種從自己往上找專案根目錄或 `scripts/` 的寫法 → `constants/paths` 的 `projectDir`／`scriptsDir`。模組內往下找自己旁邊的檔案（不含 `'..'`）不在範圍內。
-- [ ] `kit/eslint` restricted-syntax：讀→改→比對→寫回的寫法 → `updateTextFile`（`files`）。selector 方向：`IfStatement[test.operator="!=="]` 的 consequent 只呼叫 `replaceFile`，且 `test` 一側是 `readFile` 的結果；先確認下游誤報量再決定要不要做。

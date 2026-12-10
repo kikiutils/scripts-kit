@@ -149,6 +149,21 @@ describe('restricted-syntax', () => {
             'canConnect',
         ],
         [
+            'the parent of import.meta.dir',
+            'const rootDir = new Path(import.meta.dir, \'..\');',
+            'kitPaths.projectDir',
+        ],
+        [
+            'several parent segments',
+            'const mainDir = new Path(import.meta.dir, \'..\', \'..\', \'..\');',
+            'kitPaths.projectDir',
+        ],
+        [
+            'a joined parent segment',
+            'const rootDir = new Path(import.meta.dir, \'templates\', \'../..\');',
+            'kitPaths.projectDir',
+        ],
+        [
             'console',
             'console.log(1);',
             'logger',
@@ -200,6 +215,10 @@ describe('restricted-syntax', () => {
         [
             'timers that do more than resolve, and a for over array indices',
             'while (queue.length) await new Promise((resolve, reject) => setTimeout(() => send(queue.shift()).then(resolve, reject), 100));\nfor (let i = 0; i < batches.length; i++) {\n    await upload(batches[i]);\n    await Bun.sleep(100);\n}',
+        ],
+        [
+            'paths beside this file and parents of other bases',
+            'const sslTemplatePath = new Path(import.meta.dir, \'ssl.conf\');\nconst dataDir = new Path(\'/var/lib/app\', \'..\', \'cache\');\nconst dotsPath = new Path(import.meta.dir, \'..config\');',
         ],
         [
             'other members of node:net',

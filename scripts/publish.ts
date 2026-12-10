@@ -6,6 +6,7 @@ import { Path } from '@kikiutils/shared/classes/path';
 import { execa } from 'execa';
 
 const distRef = 'refs/heads/dist';
+// eslint-disable-next-line scripts-kit/restricted-syntax -- Here kit sits at kit/, not scripts/kit, so kitPaths.scriptsDir is this repository's root and kitPaths.projectDir its parent.
 const execaRepo = execa({ cwd: new Path(import.meta.dir, '..').value });
 
 new Command()

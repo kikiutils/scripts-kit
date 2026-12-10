@@ -8,6 +8,7 @@ import {
 import { logger } from '@kikiutils/scripts-kit/logger';
 import { Path } from '@kikiutils/shared/classes/path';
 
+// eslint-disable-next-line scripts-kit/restricted-syntax -- Here kit sits at kit/, not scripts/kit, so kitPaths.scriptsDir is this repository's root and kitPaths.projectDir its parent.
 const bunDir = new Path(import.meta.dir, '..', 'kit', 'bun');
 const checksumsPath = bunDir.join('SHASUMS256.txt');
 const versionPath = bunDir.join('version');
