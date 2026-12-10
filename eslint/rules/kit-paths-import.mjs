@@ -1,16 +1,9 @@
-import {
-    join,
-    relative,
-} from 'node:path';
+import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { getTypes } from './types.mjs';
 
-const constantsDir = fileURLToPath(new URL('../../src/constants', import.meta.url));
-const pathsFiles = [
-    'paths.ts',
-    join('paths', 'index.ts'),
-];
+const pathsIndexFile = fileURLToPath(new URL('../../src/constants/paths/index.ts', import.meta.url));
 
 export const kitPathsImport = {
     meta: {
@@ -22,7 +15,7 @@ export const kitPathsImport = {
         const isKitPaths = (source) => {
             const file = source?.type === 'Literal' ? moduleFileOf(source) : undefined;
             // relative compares case-insensitively on Windows, where the checker and this file may spell the drive letter differently.
-            return file !== undefined && pathsFiles.includes(relative(constantsDir, file));
+            return file !== undefined && relative(pathsIndexFile, file) === '';
         };
 
         const report = (node, message) => context.report({

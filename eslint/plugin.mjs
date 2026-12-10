@@ -1,3 +1,4 @@
+import { constantsPaths } from './rules/constants-paths.mjs';
 import { entryCommand } from './rules/entry-command.mjs';
 import { entryHeader } from './rules/entry-header.mjs';
 import { execa } from './rules/execa.mjs';
@@ -10,6 +11,7 @@ import { restrictedSyntax } from './rules/restricted-syntax/index.mjs';
 /** @type {import('eslint').ESLint.Plugin} */
 export const plugin = {
     rules: {
+        'constants-paths': constantsPaths,
         'entry-command': entryCommand,
         'entry-header': entryHeader,
         execa,
