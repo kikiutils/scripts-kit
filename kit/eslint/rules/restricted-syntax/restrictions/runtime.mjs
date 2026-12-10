@@ -113,6 +113,10 @@ export const runtimeRestrictions = [
         ].map((sleep) => `:matches(DoWhileStatement, ForStatement:not([test.right.property.name="length"]), WhileStatement) > ${statement} > AwaitExpression.expression > ${sleep}`)).join(', '),
     },
     {
+        message: 'Probe a port with canConnect from @kikiutils/scripts-kit/net, which times out and always closes the socket.',
+        selector: String.raw`ImportDeclaration[source.value=/^(?:node:)?net$/] > ImportSpecifier[imported.name=/^(?:Socket|connect|createConnection)$/]`,
+    },
+    {
         message: 'Log through the logger from @kikiutils/scripts-kit/logger, so every script shares one output format.',
         selector: 'MemberExpression[object.name="console"]',
     },

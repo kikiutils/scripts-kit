@@ -134,6 +134,21 @@ describe('restricted-syntax', () => {
             'waitUntil',
         ],
         [
+            'connect from node:net',
+            'import { connect } from \'node:net\';',
+            'canConnect',
+        ],
+        [
+            'createConnection from net',
+            'import { createConnection } from \'net\';',
+            'canConnect',
+        ],
+        [
+            'Socket from node:net',
+            'import { Socket } from \'node:net\';',
+            'canConnect',
+        ],
+        [
             'console',
             'console.log(1);',
             'logger',
@@ -185,6 +200,10 @@ describe('restricted-syntax', () => {
         [
             'timers that do more than resolve, and a for over array indices',
             'while (queue.length) await new Promise((resolve, reject) => setTimeout(() => send(queue.shift()).then(resolve, reject), 100));\nfor (let i = 0; i < batches.length; i++) {\n    await upload(batches[i]);\n    await Bun.sleep(100);\n}',
+        ],
+        [
+            'other members of node:net',
+            'import { isIP } from \'node:net\';',
         ],
         [
             'a promise that uses setTimeout as a timeout',
