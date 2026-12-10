@@ -79,7 +79,7 @@ export const runtimeRestrictions = [
         selector: String.raw`ImportDeclaration[source.value=/^(?:node:)?crypto$/] > ImportSpecifier[imported.name=/^(?:createHash|hash)$/]`,
     },
     {
-        message: 'Resolve paths from import.meta.dir; the working directory depends on where the script was started, and changing it affects imported modules.',
+        message: 'Resolve paths from kitPaths.projectDir or kitPaths.scriptsDir, or from import.meta.dir for files beside this module; the working directory depends on where the script was started, and changing it affects imported modules.',
         selector: 'MemberExpression[object.name="process"][property.name=/^(?:chdir|cwd)$/]',
     },
     {
