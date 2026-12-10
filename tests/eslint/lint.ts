@@ -16,6 +16,8 @@ const prelude = [
 interface LintOptions {
     /** The directory ESLint was started from. */
     cwd?: string;
+    /** Only without typed, which needs the fixture file of the project. */
+    filename?: string;
     options?: unknown[];
     typed?: boolean;
 }
@@ -25,6 +27,7 @@ export function lint(
     rule: string,
     {
         cwd,
+        filename = `${fixturesDir}/file.ts`,
         options = [],
         typed,
     }: LintOptions = {},
@@ -36,12 +39,14 @@ export function lint(
                 files: ['**/*.ts'],
                 languageOptions: {
                     parser,
-                    parserOptions: {
-                        // Under CI the parser would otherwise build each program once, and every case here reuses the fixture file.
-                        disallowAutomaticSingleRunInference: true,
-                        project: './tsconfig.json',
-                        tsconfigRootDir: fixturesDir,
-                    },
+                    parserOptions: typed
+                        ? {
+                            // Under CI the parser would otherwise build each program once, and every case here reuses the fixture file.
+                            disallowAutomaticSingleRunInference: true,
+                            project: './tsconfig.json',
+                            tsconfigRootDir: fixturesDir,
+                        }
+                        : {},
                 },
                 plugins: { 'scripts-kit': plugin },
                 rules: {
@@ -52,6 +57,6 @@ export function lint(
                 },
             },
         ],
-        `${fixturesDir}/file.ts`,
+        filename,
     ).map(({ message }) => message);
 }

@@ -29,6 +29,7 @@ export function createScriptsConfigs(
             name: 'scripts-kit/scripts',
             files,
             rules: {
+                'scripts-kit/constants-paths': 'error',
                 'scripts-kit/execa': 'error',
                 'scripts-kit/kit-paths-import': 'error',
                 'scripts-kit/no-entry-imports': [
