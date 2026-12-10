@@ -17,7 +17,6 @@ export interface PasswdEntry {
     uid: number;
 }
 
-/** The group's entry, or undefined when there is none. */
 export async function getGroupEntry(name: string) {
     const { failed, stdout } = await runParsed({ reject: false })`getent group ${name}`;
     if (failed) return;
@@ -34,7 +33,6 @@ export async function getGroupEntry(name: string) {
     };
 }
 
-/** The user's entry, or undefined when there is none. */
 export async function getPasswdEntry(name: string) {
     const { failed, stdout } = await runParsed({ reject: false })`getent passwd ${name}`;
     return failed ? undefined : parsePasswdLine(stdout);

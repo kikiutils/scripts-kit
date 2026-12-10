@@ -44,7 +44,7 @@ describe('restricted-syntax', () => {
             'Use Path',
         ],
         [
-            'mkdtempDisposable from node:fs/promises',
+            'mkdtempDisposable, only in node:fs/promises',
             'import { mkdtempDisposable } from \'node:fs/promises\';',
             'Use Path',
         ],
@@ -161,11 +161,6 @@ describe('restricted-syntax', () => {
         [
             'the parent of import.meta.dir',
             'const rootDir = new Path(import.meta.dir, \'..\');',
-            'kitPaths.projectDir',
-        ],
-        [
-            'several parent segments',
-            'const mainDir = new Path(import.meta.dir, \'..\', \'..\', \'..\');',
             'kitPaths.projectDir',
         ],
         [

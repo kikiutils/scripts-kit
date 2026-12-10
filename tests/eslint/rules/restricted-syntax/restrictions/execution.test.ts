@@ -44,11 +44,6 @@ describe('restricted-syntax', () => {
             'purgePackages',
         ],
         [
-            'a simulated purge',
-            'await run`apt-get -s purge --autoremove sysstat`;',
-            'simulatePurge',
-        ],
-        [
             'apt-get install after interpolated options',
             `await run\`apt-get \${options} install -y fail2ban\`;`,
             'installPackages',

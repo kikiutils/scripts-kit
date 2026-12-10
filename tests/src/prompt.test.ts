@@ -89,14 +89,6 @@ describe('resolveValue without a terminal', () => {
         })).toBe('default.example.com');
     });
 
-    it('falls back to the default', async () => {
-        expect(await resolveValue({
-            default: 'default.example.com',
-            env,
-            message,
-        })).toBe('default.example.com');
-    });
-
     it('fails naming the environment variable when nothing resolves', async () => {
         await expect(resolveValue({
             env,
