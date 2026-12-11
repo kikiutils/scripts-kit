@@ -58,6 +58,14 @@ export const runtimeRestrictions = [
         selector: 'CallExpression[callee.object.name="Path"][callee.property.name="mkdtemp"]',
     },
     {
+        message: 'Read with Path#readFileIfExists, which returns undefined for a missing file; checking exists first races with its removal.',
+        // esquery cannot tell that both calls are on the same path; a read of another path behind exists() is rare enough to disable.
+        selector: [
+            '> CallExpression.consequent',
+            '> .consequent CallExpression',
+        ].map((read) => `ConditionalExpression[test.type="AwaitExpression"][test.argument.callee.property.name="exists"] ${read}[callee.property.name="readFile"]`).join(', '),
+    },
+    {
         message: 'Ask with confirm or assertConfirmed, and read secrets with resolveValue({ secret: true }), from @kikiutils/scripts-kit/prompt; pass the --yes flag as yes and the variable name as env, and they stop before asking without a terminal.',
         // input and select stay: the kit has nothing in their place.
         selector: 'ImportDeclaration[source.value="@inquirer/prompts"]:has(> ImportSpecifier[imported.name=/^(?:confirm|password)$/])',

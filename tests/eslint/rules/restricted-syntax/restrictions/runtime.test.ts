@@ -89,6 +89,16 @@ describe('restricted-syntax', () => {
             'resolveValue',
         ],
         [
+            'readFile behind exists',
+            'const installed = await versionPath.exists() ? (await versionPath.readFile(\'utf8\')).split(\'\\n\')[0] : undefined;',
+            'readFileIfExists',
+        ],
+        [
+            'readFile as the branch behind exists',
+            'return await path.exists() ? path.readFile(\'utf8\') : undefined;',
+            'readFileIfExists',
+        ],
+        [
             'mkdir with a numeric mode',
             'await dir.mkdir(0o755);',
             'umask',
@@ -228,6 +238,10 @@ describe('restricted-syntax', () => {
         [
             'prompts the kit has nothing in place of',
             'import { input, select } from \'@inquirer/prompts\';',
+        ],
+        [
+            'readFileIfExists, a read when the path is missing, and a check not awaited',
+            'const previous = await path.readFileIfExists(\'utf8\');\nconst text = await path.exists() ? \'\' : await fallbackPath.readFile(\'utf8\');\nconst cached = !cache.exists() ? await cache.readFile() : fallback;',
         ],
         [
             'watch from node:fs',
