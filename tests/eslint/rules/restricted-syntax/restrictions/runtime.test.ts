@@ -69,6 +69,11 @@ describe('restricted-syntax', () => {
             'by name',
         ],
         [
+            'rm with force and recursive',
+            'await dir.rm({ recursive: true, force: true });',
+            'Path#remove',
+        ],
+        [
             'mkdir with a numeric mode',
             'await dir.mkdir(0o755);',
             'umask',
@@ -196,6 +201,10 @@ describe('restricted-syntax', () => {
         [
             'writes that must not replace and a plain mkdir',
             'await lockPath.writeFile(data, { flag: \'wx\', mode: 0o600 });\nawait lockDir.mkdir({ recursive: false });',
+        ],
+        [
+            'rm that throws on a missing path or takes other options',
+            'await dir.rm({ recursive: true });\nawait path.rm({ force: true });\nawait dir.rm({ recursive: true, force: false });\nawait dir.rm({ force: true, maxRetries: 3, recursive: true });',
         ],
         [
             'watch from node:fs',

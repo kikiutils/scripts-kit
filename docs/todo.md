@@ -1,9 +1,5 @@
 # TODO
 
-- [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：遞迴刪除統一用 `Path#remove()`。
-  - selector：`CallExpression[callee.property.name="rm"] > ObjectExpression:has(> Property[key.name="force"][value.value=true]):has(> Property[key.name="recursive"][value.value=true])`
-  - message：`Remove a tree with Path#remove(), which is rm with force and recursive, so every script removes one way.`
-  - 只有 `recursive` 沒有 `force` 的不報：目錄不存在時要丟錯。
 - [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：暫存目錄改用 `Path.mkdtempDisposable`，避免 try/finally 漏清。
   - selector：`CallExpression[callee.object.name="Path"][callee.property.name="mkdtemp"]`
   - message：`Create temporary directories with await using ... = await Path.mkdtempDisposable(...), which removes them when the block exits, even on a throw.`
