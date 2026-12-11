@@ -8,6 +8,7 @@ import { noEntryImports } from './rules/no-entry-imports.mjs';
 import { pathNames } from './rules/path-names.mjs';
 import { readFileIfExists } from './rules/read-file-if-exists.mjs';
 import { restrictedSyntax } from './rules/restricted-syntax/index.mjs';
+import { updateTextFile } from './rules/update-text-file.mjs';
 
 /** @type {import('eslint').ESLint.Plugin} */
 export const plugin = {
@@ -22,5 +23,6 @@ export const plugin = {
         'path-names': pathNames,
         'read-file-if-exists': readFileIfExists,
         'restricted-syntax': restrictedSyntax,
+        'update-text-file': updateTextFile,
     },
 };

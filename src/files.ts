@@ -78,6 +78,7 @@ export async function updateTextFile(path: Path, transform: (text: string) => st
     const text = await path.readFile('utf8');
     const next = transform(text);
     if (next === text) return false;
+    // eslint-disable-next-line scripts-kit/update-text-file -- This is the wrapper the rule points to.
     await path.replaceFile(next);
     return true;
 }
