@@ -54,6 +54,10 @@ export const runtimeRestrictions = [
         selector: 'CallExpression[callee.property.name="rm"] > ObjectExpression[properties.length=2]:has(> Property[key.name="force"][value.value=true]):has(> Property[key.name="recursive"][value.value=true])',
     },
     {
+        message: 'Create temporary directories with await using ... = await Path.mkdtempDisposable(...), which removes them when the block exits, even on a throw.',
+        selector: 'CallExpression[callee.object.name="Path"][callee.property.name="mkdtemp"]',
+    },
+    {
         message: 'Request with axios, which rejects on an HTTP error; fetch does not, so its error page is read as data.',
         selector: 'CallExpression[callee.name="fetch"], MemberExpression[object.name=/^(?:Bun|globalThis)$/][property.name="fetch"]',
     },

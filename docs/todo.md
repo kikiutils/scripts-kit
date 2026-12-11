@@ -1,9 +1,5 @@
 # TODO
 
-- [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：暫存目錄改用 `Path.mkdtempDisposable`，避免 try/finally 漏清。
-  - selector：`CallExpression[callee.object.name="Path"][callee.property.name="mkdtemp"]`
-  - message：`Create temporary directories with await using ... = await Path.mkdtempDisposable(...), which removes them when the block exits, even on a throw.`
-  - 目錄需活過所在區塊時以 `eslint-disable-next-line` 註明。
 - [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：`await p.exists() ? … p.readFile(…)` 改用 `readFileIfExists`，消除檢查與讀取之間的競態。
   - selector：`ConditionalExpression[test.argument.callee.property.name="exists"] CallExpression[callee.property.name="readFile"]`
   - message：`Read with Path#readFileIfExists, which returns undefined for a missing file; checking exists first races with its removal.`

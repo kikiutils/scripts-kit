@@ -74,6 +74,11 @@ describe('restricted-syntax', () => {
             'Path#remove',
         ],
         [
+            'Path.mkdtemp',
+            'const tempDir = await Path.mkdtemp(new Path(tmpdir(), \'app-\'));',
+            'mkdtempDisposable',
+        ],
+        [
             'mkdir with a numeric mode',
             'await dir.mkdir(0o755);',
             'umask',
@@ -205,6 +210,10 @@ describe('restricted-syntax', () => {
         [
             'rm that throws on a missing path or takes other options',
             'await dir.rm({ recursive: true });\nawait path.rm({ force: true });\nawait dir.rm({ recursive: true, force: false });\nawait dir.rm({ force: true, maxRetries: 3, recursive: true });',
+        ],
+        [
+            'Path.mkdtempDisposable',
+            'await using tempDir = await Path.mkdtempDisposable(new Path(tmpdir(), \'app-\'));',
         ],
         [
             'watch from node:fs',
