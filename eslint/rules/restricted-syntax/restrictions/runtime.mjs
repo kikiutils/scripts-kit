@@ -49,6 +49,11 @@ export const runtimeRestrictions = [
         selector: `${fsModule} > :matches(ImportDefaultSpecifier, ImportNamespaceSpecifier, ImportSpecifier[imported.name="default"])`,
     },
     {
+        message: 'Remove a tree with Path#remove(), which is rm with force and recursive, so every script removes one way.',
+        // A recursive rm without force stays: it throws when the directory is missing. So does one with other options, such as maxRetries, which remove() does not take.
+        selector: 'CallExpression[callee.property.name="rm"] > ObjectExpression[properties.length=2]:has(> Property[key.name="force"][value.value=true]):has(> Property[key.name="recursive"][value.value=true])',
+    },
+    {
         message: 'Request with axios, which rejects on an HTTP error; fetch does not, so its error page is read as data.',
         selector: 'CallExpression[callee.name="fetch"], MemberExpression[object.name=/^(?:Bun|globalThis)$/][property.name="fetch"]',
     },
