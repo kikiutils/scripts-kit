@@ -129,6 +129,11 @@ describe('restricted-syntax', () => {
             'home directory',
         ],
         [
+            'os.homedir called on the module',
+            'const home = os.homedir();',
+            'home directory',
+        ],
+        [
             'HOME',
             'process.env.HOME;',
             'home directory',
@@ -253,7 +258,7 @@ describe('restricted-syntax', () => {
         ],
         [
             'userInfo().homedir',
-            'userInfo().homedir;',
+            'userInfo().homedir;\nconst info = userInfo();\nconst home = info.homedir;',
         ],
         [
             'sleeps spacing out work on each item, and outside loops',

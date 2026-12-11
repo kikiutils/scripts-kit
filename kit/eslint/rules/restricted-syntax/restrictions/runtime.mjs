@@ -86,7 +86,8 @@ export const runtimeRestrictions = [
         message: 'Look up a home directory with os.userInfo().homedir, or write it out; HOME still names the caller\'s under sudo -E or a preserved environment.',
         selector: [
             String.raw`ImportDeclaration[source.value=/^(?:node:)?os$/] > ImportSpecifier[imported.name="homedir"]`,
-            'MemberExpression[property.name="homedir"]:not([object.type="CallExpression"])',
+            // Called: the homedir of userInfo() is a string, which this message recommends.
+            'CallExpression > MemberExpression.callee[property.name="homedir"]',
             'MemberExpression[property.name="HOME"]:matches([object.object.name="process"], [object.object.name="Bun"])[object.property.name="env"]',
         ].join(', '),
     },
