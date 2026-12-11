@@ -1,9 +1,5 @@
 # TODO
 
-- [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：`if (!process.stdin.isTTY) throw …` 改用 `prompt` 的 `assertInteractive`（訊息一致、支援 `--yes`）。
-  - selector：`IfStatement[test.operator="!"][test.argument.object.object.name="process"][test.argument.object.property.name="stdin"][test.argument.property.name="isTTY"]:matches([consequent.type="ThrowStatement"], [consequent.body.0.type="ThrowStatement"])`
-  - message：`Call assertInteractive(hint, yes) from @kikiutils/scripts-kit/prompt, so every script stops the same way before asking without a terminal.`
-  - 只報丟錯形式；return 或分支用法不報。`prompt.ts` 的 `assertInteractive` 本身以 `eslint-disable-next-line` 註明。
 - [ ] `kit/eslint` 新自訂規則 `update-text-file.mjs`（加入 `scripts-kit/scripts`）：讀檔後改寫同一檔改用 `files` 的 `updateTextFile`（內容沒變不寫、保留權限與擁有者）。
   - 偵測：`const v = await X.readFile('utf8')`，以 scope references 追蹤 v 及由 v 衍生的 const；同函式內 `X.replaceFile(arg)` 的 arg 引用到它們且 X 原始碼文字相同 → 回報。`JSON.parse` 包住的讀取不算。
   - message：`Edit a text file with updateTextFile from @kikiutils/scripts-kit/files, which writes only when the text changed and keeps the file's mode and owner.`

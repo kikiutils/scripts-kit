@@ -99,6 +99,16 @@ describe('restricted-syntax', () => {
             'readFileIfExists',
         ],
         [
+            'a throw without a terminal',
+            'if (!process.stdin.isTTY) throw new Error(\'A terminal is required to confirm.\');',
+            'assertInteractive',
+        ],
+        [
+            'a throw without a terminal or --yes',
+            'if (!options.yes && !process.stdin.isTTY) {\n    throw new Error(\'No terminal to ask on; pass --yes.\');\n}',
+            'assertInteractive',
+        ],
+        [
             'mkdir with a numeric mode',
             'await dir.mkdir(0o755);',
             'umask',
@@ -242,6 +252,10 @@ describe('restricted-syntax', () => {
         [
             'readFileIfExists, a read when the path is missing, and a check not awaited',
             'const previous = await path.readFileIfExists(\'utf8\');\nconst text = await path.exists() ? \'\' : await fallbackPath.readFile(\'utf8\');\nconst cached = !cache.exists() ? await cache.readFile() : fallback;',
+        ],
+        [
+            'other ways out without a terminal',
+            'if (!process.stdin.isTTY) return;\nif (!process.stdin.isTTY) {\n    logger.warn(\'Skipped.\');\n    return;\n}\nif (!options.yes || !process.stdin.isTTY) throw new Error(\'x\');',
         ],
         [
             'watch from node:fs',

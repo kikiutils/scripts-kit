@@ -71,6 +71,14 @@ export const runtimeRestrictions = [
         selector: 'ImportDeclaration[source.value="@inquirer/prompts"]:has(> ImportSpecifier[imported.name=/^(?:confirm|password)$/])',
     },
     {
+        message: 'Call assertInteractive(hint, yes) from @kikiutils/scripts-kit/prompt, so every script stops the same way before asking without a terminal.',
+        // Only a throw, alone or after --yes and the like: a script that returns or takes another branch without a terminal is not about to ask.
+        selector: [
+            '> UnaryExpression.test',
+            '> LogicalExpression.test[operator="&&"] > UnaryExpression',
+        ].map((negation) => `IfStatement:matches([consequent.type="ThrowStatement"], [consequent.body.0.type="ThrowStatement"]) ${negation}[operator="!"][argument.object.object.name="process"][argument.object.property.name="stdin"][argument.property.name="isTTY"]`).join(', '),
+    },
+    {
         message: 'Request with axios, which rejects on an HTTP error; fetch does not, so its error page is read as data.',
         selector: 'CallExpression[callee.name="fetch"], MemberExpression[object.name=/^(?:Bun|globalThis)$/][property.name="fetch"]',
     },
