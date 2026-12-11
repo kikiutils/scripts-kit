@@ -1,3 +1,4 @@
+// eslint-disable-next-line scripts-kit/restricted-syntax -- This is the wrapper the rule points to.
 import {
     checkbox,
     confirm as confirmPrompt,
