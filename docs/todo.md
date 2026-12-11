@@ -12,7 +12,3 @@
   - 偵測：`const v = await X.readFile('utf8')`，以 scope references 追蹤 v 及由 v 衍生的 const；同函式內 `X.replaceFile(arg)` 的 arg 引用到它們且 X 原始碼文字相同 → 回報。`JSON.parse` 包住的讀取不算。
   - message：`Edit a text file with updateTextFile from @kikiutils/scripts-kit/files, which writes only when the text changed and keeps the file's mode and owner.`
   - 誤報風險中等，先寫測試。讀與寫在不同時機計算者（如先算計畫後寫入）以 `eslint-disable` 註明。
-- [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：不直接從 `@inquirer/prompts` 匯入 `confirm`／`password`，改用 `prompt` 的 `confirm`／`assertConfirmed`／`resolveValue({ secret: true })`（支援 `--yes` 與環境變數，無終端先停）。
-  - selector：`ImportDeclaration[source.value="@inquirer/prompts"]:has(> ImportSpecifier[imported.name=/^(?:confirm|password)$/])`
-  - message：`Ask with confirm or assertConfirmed, and read secrets with resolveValue({ secret: true }), from @kikiutils/scripts-kit/prompt; they take --yes and the environment and stop before asking without a terminal.`
-  - `input`／`select` 不報（kit 無對應）。`kit/src/prompt.ts` 的 wrapper 匯入以 `eslint-disable-next-line` 註明。

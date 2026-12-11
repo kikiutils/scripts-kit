@@ -79,6 +79,16 @@ describe('restricted-syntax', () => {
             'mkdtempDisposable',
         ],
         [
+            'confirm from @inquirer/prompts',
+            'import { confirm, input } from \'@inquirer/prompts\';',
+            'assertConfirmed',
+        ],
+        [
+            'password from @inquirer/prompts',
+            'import { password as askPassword } from \'@inquirer/prompts\';',
+            'resolveValue',
+        ],
+        [
             'mkdir with a numeric mode',
             'await dir.mkdir(0o755);',
             'umask',
@@ -214,6 +224,10 @@ describe('restricted-syntax', () => {
         [
             'Path.mkdtempDisposable',
             'await using tempDir = await Path.mkdtempDisposable(new Path(tmpdir(), \'app-\'));',
+        ],
+        [
+            'prompts the kit has nothing in place of',
+            'import { input, select } from \'@inquirer/prompts\';',
         ],
         [
             'watch from node:fs',

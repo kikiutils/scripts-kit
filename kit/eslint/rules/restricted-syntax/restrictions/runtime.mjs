@@ -58,6 +58,11 @@ export const runtimeRestrictions = [
         selector: 'CallExpression[callee.object.name="Path"][callee.property.name="mkdtemp"]',
     },
     {
+        message: 'Ask with confirm or assertConfirmed, and read secrets with resolveValue({ secret: true }), from @kikiutils/scripts-kit/prompt; pass the --yes flag as yes and the variable name as env, and they stop before asking without a terminal.',
+        // input and select stay: the kit has nothing in their place.
+        selector: 'ImportDeclaration[source.value="@inquirer/prompts"]:has(> ImportSpecifier[imported.name=/^(?:confirm|password)$/])',
+    },
+    {
         message: 'Request with axios, which rejects on an HTTP error; fetch does not, so its error page is read as data.',
         selector: 'CallExpression[callee.name="fetch"], MemberExpression[object.name=/^(?:Bun|globalThis)$/][property.name="fetch"]',
     },
