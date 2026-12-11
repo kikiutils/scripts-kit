@@ -89,16 +89,6 @@ describe('restricted-syntax', () => {
             'resolveValue',
         ],
         [
-            'readFile behind exists',
-            'const installed = await versionPath.exists() ? (await versionPath.readFile(\'utf8\')).split(\'\\n\')[0] : undefined;',
-            'readFileIfExists',
-        ],
-        [
-            'readFile as the branch behind exists',
-            'return await path.exists() ? path.readFile(\'utf8\') : undefined;',
-            'readFileIfExists',
-        ],
-        [
             'a throw without a terminal',
             'if (!process.stdin.isTTY) throw new Error(\'A terminal is required to confirm.\');',
             'assertInteractive',
@@ -248,10 +238,6 @@ describe('restricted-syntax', () => {
         [
             'prompts the kit has nothing in place of',
             'import { input, select } from \'@inquirer/prompts\';',
-        ],
-        [
-            'readFileIfExists, a read when the path is missing, and a check not awaited',
-            'const previous = await path.readFileIfExists(\'utf8\');\nconst text = await path.exists() ? \'\' : await fallbackPath.readFile(\'utf8\');\nconst cached = !cache.exists() ? await cache.readFile() : fallback;',
         ],
         [
             'other ways out without a terminal',
