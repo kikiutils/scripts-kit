@@ -4,7 +4,6 @@
   - selector：`ConditionalExpression[test.argument.callee.property.name="exists"] CallExpression[callee.property.name="readFile"]`
   - message：`Read with Path#readFileIfExists, which returns undefined for a missing file; checking exists first races with its removal.`
   - esquery 無法確認兩邊是同一物件；`if (!await p.exists()) return; … readFile` 形式抓不到。
-- [ ] `kit/eslint` restricted-syntax（`execution.mjs`）：既有 apt install/purge 規則漏掉 `remove`、`autoremove` 與 `remove --purge`（`--purge` 前是 `-` 不是空白）。TemplateElement regex 改為 `/(?:^|\s)(?:auto-?remove|install|purge|remove|--purge)(?:\s|$)/`，message 補上 remove/autoremove。
 - [ ] `kit/eslint` restricted-syntax（`runtime.mjs`）：`if (!process.stdin.isTTY) throw …` 改用 `prompt` 的 `assertInteractive`（訊息一致、支援 `--yes`）。
   - selector：`IfStatement[test.operator="!"][test.argument.object.object.name="process"][test.argument.object.property.name="stdin"][test.argument.property.name="isTTY"]:matches([consequent.type="ThrowStatement"], [consequent.body.0.type="ThrowStatement"])`
   - message：`Call assertInteractive(hint, yes) from @kikiutils/scripts-kit/prompt, so every script stops the same way before asking without a terminal.`

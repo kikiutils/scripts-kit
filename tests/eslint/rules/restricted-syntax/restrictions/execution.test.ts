@@ -44,6 +44,11 @@ describe('restricted-syntax', () => {
             'purgePackages',
         ],
         [
+            'apt-get remove --purge',
+            'await run`apt-get remove -y --auto-remove --purge open-vm-tools`;',
+            'purgePackages',
+        ],
+        [
             'apt-get install after interpolated options',
             `await run\`apt-get \${options} install -y fail2ban\`;`,
             'installPackages',
