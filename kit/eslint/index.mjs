@@ -42,7 +42,6 @@ export function createScriptsConfigs(
                 'scripts-kit/path-names': 'error',
                 'scripts-kit/read-file-if-exists': 'error',
                 'scripts-kit/restricted-syntax': 'error',
-                'scripts-kit/update-text-file': 'error',
             },
         },
         {
