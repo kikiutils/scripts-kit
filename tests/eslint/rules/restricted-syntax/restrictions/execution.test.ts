@@ -34,6 +34,11 @@ describe('restricted-syntax', () => {
             'updateAptIndex',
         ],
         [
+            'apt-get update after interpolated options',
+            `await run\`apt-get \${options} update\`;`,
+            'updateAptIndex',
+        ],
+        [
             'apt-get install',
             'await run`apt-get install -y --no-install-recommends fail2ban`;',
             'installPackages',
@@ -63,7 +68,7 @@ describe('restricted-syntax', () => {
     it.each([
         [
             'other apt-get commands',
-            'await run`apt-get upgrade -y`;\nawait run`apt-get remove -y sysstat`;\nawait run`chroot /mnt apt-get update`;\nawait run`git -C /etc/apt submodule update --init`;',
+            `await run\`apt-get upgrade -y\`;\nawait run\`apt-get remove -y sysstat\`;\nawait run\`chroot /mnt apt-get update\`;\nawait run\`chroot \${root} apt-get update\`;\nawait run\`git -C /etc/apt submodule update --init\`;`,
         ],
     ])(
         'should allow %s',
