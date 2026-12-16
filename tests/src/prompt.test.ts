@@ -3,11 +3,13 @@ import {
     beforeEach,
     describe,
     expect,
+    expectTypeOf,
     it,
 } from 'bun:test';
 
 import {
     confirm,
+    pickNamed,
     resolveValue,
     selectItems,
 } from '../../kit/src/prompt';
@@ -115,6 +117,23 @@ describe('resolveValue without a terminal', () => {
         })).rejects.toThrow(/^Domain: Not a domain\.$/);
     });
 
+    it('types the result as optional only when not required', async () => {
+        const required = resolveValue({
+            message,
+            value: 'example.com',
+        });
+
+        const optional = resolveValue({
+            message,
+            required: false,
+        });
+
+        expectTypeOf(required).resolves.toEqualTypeOf<string>();
+        expectTypeOf(optional).resolves.toEqualTypeOf<string | undefined>();
+        expect(await required).toBe('example.com');
+        expect(await optional).toBeUndefined();
+    });
+
     it('accepts only the choices', async () => {
         const choices = [
             'yes',
@@ -201,6 +220,44 @@ describe('selectItems without a terminal', () => {
             message: 'Services',
             names: [],
         })).rejects.toThrow('Services: no terminal to ask on; pass -a or names.');
+    });
+});
+
+describe('pickNamed', () => {
+    const items = [
+        {
+            id: 1,
+            name: 'a',
+        },
+        {
+            id: 2,
+            name: 'b',
+        },
+        {
+            id: 3,
+            name: 'c',
+        },
+    ];
+
+    it('returns each named item once, in the order named', () => {
+        const picked = pickNamed(
+            items,
+            [
+                'c',
+                'a',
+                'c',
+            ],
+            {
+                key: ({ name }) => name,
+                message: 'Services',
+            },
+        );
+
+        expectTypeOf(picked).toEqualTypeOf<Array<{ id: number; name: string }>>();
+        expect(picked.map(({ id }) => id)).toEqual([
+            3,
+            1,
+        ]);
     });
 });
 
