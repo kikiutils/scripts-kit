@@ -32,12 +32,15 @@ afterEach(() => {
 
 describe('resolveValue without a terminal', () => {
     it('returns a valid given value', async () => {
-        expect(await resolveValue({
+        const resolved = await resolveValue({
             env,
             message,
             validate,
             value: 'example.com',
-        })).toBe('example.com');
+        });
+
+        expectTypeOf(resolved).toEqualTypeOf<string>();
+        expect(resolved).toBe('example.com');
     });
 
     it('rejects an invalid given value', async () => {
@@ -101,11 +104,22 @@ describe('resolveValue without a terminal', () => {
     });
 
     it('resolves to undefined when not required and nothing resolves', async () => {
-        expect(await resolveValue({
+        const resolved = await resolveValue({
             env,
             message,
             required: false,
-        })).toBeUndefined();
+        });
+
+        // A boolean only known at run time; false here, as beforeEach clears the variable.
+        const maybeResolved = await resolveValue({
+            message,
+            required: Boolean(process.env[env]),
+        });
+
+        expectTypeOf(resolved).toEqualTypeOf<string | undefined>();
+        expectTypeOf(maybeResolved).toEqualTypeOf<string | undefined>();
+        expect(resolved).toBeUndefined();
+        expect(maybeResolved).toBeUndefined();
     });
 
     it('checks the default like any other value, without showing it', async () => {
@@ -115,23 +129,6 @@ describe('resolveValue without a terminal', () => {
             secret: true,
             validate,
         })).rejects.toThrow(/^Domain: Not a domain\.$/);
-    });
-
-    it('types the result as optional only when not required', async () => {
-        const required = resolveValue({
-            message,
-            value: 'example.com',
-        });
-
-        const optional = resolveValue({
-            message,
-            required: false,
-        });
-
-        expectTypeOf(required).resolves.toEqualTypeOf<string>();
-        expectTypeOf(optional).resolves.toEqualTypeOf<string | undefined>();
-        expect(await required).toBe('example.com');
-        expect(await optional).toBeUndefined();
     });
 
     it('accepts only the choices', async () => {
