@@ -9,30 +9,77 @@ import {
 import { Path } from '@kikiutils/shared/classes/path';
 import { execa } from 'execa';
 
-import { replaceDirectoryFromArchive } from '../../kit/src/files';
+import {
+    backupFiles,
+    replaceDirectoryFromArchive,
+} from '../../kit/src/files';
+
+let root: Path;
+
+beforeEach(async () => {
+    root = await Path.mkdtemp('/tmp/scripts-kit-files-');
+});
+
+afterEach(async () => await root.remove());
+
+async function getMode(path: Path) {
+    return (await path.stat()).mode & 0o7777;
+}
+
+describe('backupFiles', () => {
+    it('should put back changed, removed and replaced files, and remove those that were missing', async () => {
+        const changed = root.join('changed');
+        await changed.writeFile('changed before');
+        await changed.chmod(0o640);
+        const removed = root.join('removed');
+        await removed.writeFile('removed before');
+        await removed.chmod(0o751);
+        const link = root.join('link');
+        await link.symlinkTo('linked');
+        const missing = root.join('missing');
+
+        const restore = await backupFiles([
+            changed,
+            removed,
+            link,
+            missing,
+        ]);
+
+        await changed.writeFile('after');
+        await changed.chmod(0o600);
+        await removed.rm();
+        await link.rm();
+        await link.writeFile('after');
+        await missing.writeFile('after');
+        await restore();
+
+        expect(await changed.readFile('utf8')).toBe('changed before');
+        expect(await getMode(changed)).toBe(0o640);
+        expect(await removed.readFile('utf8')).toBe('removed before');
+        expect(await getMode(removed)).toBe(0o751);
+        expect(await link.readlink()).toBe('linked');
+        expect((await root.readdir()).sort()).toEqual([
+            'changed',
+            'link',
+            'removed',
+        ]);
+    });
+});
 
 describe('replaceDirectoryFromArchive', () => {
-    let root: Path;
     let target: Path;
 
     beforeEach(async () => {
-        root = await Path.mkdtemp('/tmp/scripts-kit-files-');
         target = root.join('app');
         const source = root.join('source');
         await source.join('sub').makeDirectory(0o755);
         await source.join('sub', 'file').writeFile('new');
     });
 
-    afterEach(async () => await root.remove());
-
     async function pack(...entries: string[]) {
         const archive = root.join('archive.tar');
         await execa`tar --create --file ${archive.value} --directory ${root.join('source').value} ${entries}`;
         return await archive.readFile();
-    }
-
-    async function getMode(path: Path) {
-        return (await path.stat()).mode & 0o7777;
     }
 
     it('should make a new directory readable by others when the archive has no entry for its root', async () => {
